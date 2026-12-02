@@ -2,37 +2,47 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Editorial Wedding design tokens — Light is the default, Dark is opt-in via .dark on <html> */
+/* Mix A×B (Kreva Clean Layout + Blush Gradient Palette) — Light default, Dark opt-in via .dark on <html> */
 :root {
   color-scheme: light;
   --paper: #faf8f4;
+  --canvas-gradient: linear-gradient(180deg, #fff3f6 0%, #fdf8f5 45%, #faf8f4 100%);
   --surface: #ffffff;
-  --ink: #3e4a42;
-  --ink-secondary: #4a4242;
-  --line: #dfe5d6;
-  --line-strong: #b7c9b5;
-  --sage: #c8d5b9;
-  --sage-muted: #b7c9b5;
-  --sage-soft: #eef3e8;
-  --blush: #f4d6d6;
-  --blush-strong: #e8b4b8;
-  --danger: #d9777f;
+  --ink: #111111;
+  --ink-secondary: #6b6568;
+  --line: #f2e4e8;
+  --line-strong: #e8ccd5;
+  --accent: #ec5d88;
+  --accent-hover: #d94b77;
+  --accent-soft: #fce7ee;
+  /* Backward-compatible semantic aliases */
+  --sage: #f8dce5;
+  --sage-muted: #f0c6d4;
+  --sage-soft: #fff0f5;
+  --blush: #fce7ee;
+  --blush-strong: #ec5d88;
+  --danger: #d94862;
 }
 
 :root.dark {
   color-scheme: dark;
-  --paper: #141916;
-  --surface: #1c231f;
-  --ink: #f3efe7;
-  --ink-secondary: #b5beb6;
-  --line: #2e3a33;
-  --line-strong: #3f5046;
-  --sage: #34453a;
-  --sage-muted: #44594b;
-  --sage-soft: #242d28;
-  --blush: #352326;
-  --blush-strong: #6b4046;
-  --danger: #b8555d;
+  --paper: #141113;
+  --canvas-gradient: linear-gradient(180deg, #1d1519 0%, #171315 50%, #141113 100%);
+  --surface: #1f191c;
+  --ink: #faf8f4;
+  --ink-secondary: #b4a7ad;
+  --line: #33272d;
+  --line-strong: #493840;
+  --accent: #f27298;
+  --accent-hover: #e55b84;
+  --accent-soft: #311d25;
+  /* Backward-compatible semantic aliases */
+  --sage: #38242c;
+  --sage-muted: #4a303b;
+  --sage-soft: #291f24;
+  --blush: #311d25;
+  --blush-strong: #f27298;
+  --danger: #e05a72;
 }
 
 @theme inline {
@@ -42,14 +52,17 @@
   --color-ink-secondary: var(--ink-secondary);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
   --color-sage: var(--sage);
   --color-sage-muted: var(--sage-muted);
   --color-sage-soft: var(--sage-soft);
   --color-blush: var(--blush);
   --color-blush-strong: var(--blush-strong);
   --color-danger: var(--danger);
-  --font-sans: var(--font-be-vietnam), system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-cormorant), "Times New Roman", serif;
+  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-plus-jakarta), system-ui, sans-serif;
   --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-modal-in: modal-in 0.18s ease-out both;
   --animate-toast-in: toast-in 0.25s ease-out both;
@@ -88,17 +101,38 @@
   }
 }
 
+html,
 body {
-  background: var(--paper);
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--paper);
+  background-image: var(--canvas-gradient);
+  background-repeat: no-repeat;
   color: var(--ink);
-  font-family: var(--font-be-vietnam), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+
+.bg-blush-canvas {
+  background-color: var(--paper);
+  background-image: var(--canvas-gradient);
+  background-repeat: no-repeat;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 h1,
 h2 {
-  font-family: var(--font-cormorant), "Times New Roman", serif;
-  letter-spacing: -0.01em;
+  font-family: var(--font-bricolage), var(--font-plus-jakarta), system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 @media (prefers-reduced-motion: reduce) {

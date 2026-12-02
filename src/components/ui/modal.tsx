@@ -32,7 +32,7 @@ export function Modal({ open, onClose, title, description, children, footer, cla
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center">
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-xs"
         onClick={onClose}
@@ -43,11 +43,11 @@ export function Modal({ open, onClose, title, description, children, footer, cla
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "relative w-full max-w-md animate-modal-in rounded-2xl border border-line bg-surface p-6 text-ink shadow-xl",
+          "relative max-h-[85dvh] w-full max-w-md animate-modal-in overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-6 text-ink shadow-xl",
           className,
         )}
       >
-        <h2 className="font-serif text-2xl font-semibold leading-tight">{title}</h2>
+        <h2 className="font-display text-2xl font-semibold leading-tight">{title}</h2>
         {description ? (
           <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{description}</p>
         ) : null}
@@ -131,7 +131,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={options.inputPlaceholder}
-              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-normal text-ink placeholder:text-ink-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong"
+              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base font-normal text-ink placeholder:text-ink-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:text-sm"
             />
           </label>
         ) : null}

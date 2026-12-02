@@ -203,7 +203,7 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
               <Badge variant="warning">{summary.unconfirmedApprovedCount} bạn chưa Confirm</Badge>
             ) : null}
           </div>
-          <h1 className="font-serif text-3xl font-semibold leading-tight text-ink">{show.title}</h1>
+          <h1 className="font-display text-3xl font-semibold leading-tight text-ink">{show.title}</h1>
           <p className="text-sm text-ink-secondary">
             Có mặt: <strong className="text-ink tabular-nums">{formatVietnamDateTime(show.gatherAt)}</strong> ·{" "}
             {show.address}
@@ -247,8 +247,8 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
                 onClick={() => setFilter(tab.key)}
                 className={
                   filter === tab.key
-                    ? "rounded-full bg-sage px-3 py-1.5 text-xs font-semibold text-ink"
-                    : "rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-sage-soft hover:text-ink"
+                    ? "rounded-full border border-line-strong bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                    : "rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-accent-soft/60 hover:text-ink"
                 }
               >
                 {tab.label}
@@ -350,7 +350,7 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
                           <Button
                             type="button"
                             size="sm"
-                            variant="secondary"
+                            variant="primary"
                             disabled={isBusy || (isNewUnverified && !isTicked)}
                             onClick={() => handleReview(item.registrationId, "APPROVED", isTicked)}
                           >
@@ -449,7 +449,7 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
 
       {/* Right Sticky Column: Progress, Size Table & Quick Actions */}
       <aside className="space-y-4 lg:sticky lg:top-8">
-        <div className="space-y-2.5 rounded-xl border border-line bg-surface p-5">
+        <div className="space-y-2.5 rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(236,93,136,0.06)] dark:shadow-none">
           <p className="text-[11px] font-medium uppercase tracking-widest text-ink-secondary">
             Thao tác nhanh
           </p>
@@ -464,36 +464,56 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
           </Button>
           <Link
             href={`/admin/shows/${show.id}/edit`}
-            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-sage-soft"
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-accent-soft/60"
           >
             <Edit3 className="h-3.5 w-3.5" />
             Sửa thông tin Show
           </Link>
         </div>
 
-        <div className="rounded-xl border border-line bg-sage-soft/60 p-5">
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(236,93,136,0.06)] dark:shadow-none">
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink">
-            <Users className="h-4 w-4" /> Tiến độ đội hình (Đã duyệt)
+            <Users className="h-4 w-4 text-accent" /> Tiến độ đội hình (Đã duyệt)
           </p>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-line bg-surface p-3">
+            <div className="rounded-xl border border-line bg-paper p-3">
               <p className="text-xs text-ink-secondary">Đội hình Nam</p>
               <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-ink">
                 {summary.approvedMale}
                 <span className="text-sm font-medium text-ink-secondary">/{show.requiredMale}</span>
               </p>
+              {show.requiredMale > 0 ? (
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-accent-soft">
+                  <div
+                    className="h-full rounded-full bg-accent transition-all"
+                    style={{
+                      width: `${Math.min(100, Math.round((summary.approvedMale / show.requiredMale) * 100))}%`,
+                    }}
+                  />
+                </div>
+              ) : null}
             </div>
-            <div className="rounded-xl border border-line bg-surface p-3">
+            <div className="rounded-xl border border-line bg-paper p-3">
               <p className="text-xs text-ink-secondary">Đội hình Nữ</p>
               <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-ink">
                 {summary.approvedFemale}
                 <span className="text-sm font-medium text-ink-secondary">/{show.requiredFemale}</span>
               </p>
+              {show.requiredFemale > 0 ? (
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-accent-soft">
+                  <div
+                    className="h-full rounded-full bg-accent transition-all"
+                    style={{
+                      width: `${Math.min(100, Math.round((summary.approvedFemale / show.requiredFemale) * 100))}%`,
+                    }}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-line bg-surface p-5">
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(236,93,136,0.06)] dark:shadow-none">
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink">
             <Shirt className="h-4 w-4" /> Bảng Size áo dài (Đã duyệt)
           </p>

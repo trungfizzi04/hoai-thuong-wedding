@@ -48,13 +48,13 @@ export interface ShowFormInitialData {
 }
 
 const textareaClass =
-  "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong";
+  "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:text-sm";
 
 function Section({ index, title, hint, children }: { index: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="space-y-5 border-t border-line pt-6 first:border-t-0 first:pt-0">
       <div>
-        <h2 className="font-serif text-2xl font-semibold text-ink">
+        <h2 className="font-display text-2xl font-semibold text-ink">
           <span className="mr-2 text-ink-secondary">{index}.</span>
           {title}
         </h2>
@@ -428,7 +428,7 @@ export function ShowForm({ initialData }: { initialData?: ShowFormInitialData })
       <aside className="space-y-5 lg:sticky lg:top-8 lg:self-start">
         <div className="rounded-xl border border-line bg-surface p-5">
           <p className="text-[11px] font-medium uppercase tracking-widest text-ink-secondary">Xem trước thẻ show</p>
-          <h3 className="mt-3 font-serif text-2xl font-semibold leading-tight text-ink">{title || "Tên show"}</h3>
+          <h3 className="mt-3 font-display text-2xl font-semibold leading-tight text-ink">{title || "Tên show"}</h3>
           <p className="mt-2 text-lg font-bold tabular-nums text-ink">
             {previewValid && gatherDate ? formatVietnamDateTime(gatherDate) : "Chưa chọn giờ"}
           </p>

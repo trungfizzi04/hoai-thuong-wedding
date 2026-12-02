@@ -47,7 +47,7 @@ export default function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-paper px-4 py-10">
+    <div className="bg-blush-canvas relative flex min-h-dvh flex-col items-center justify-center px-4 py-10">
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
@@ -56,7 +56,7 @@ export default function LoginPage({
           <Link href="/" className="mb-3">
             <BrandMark className="h-12 w-12 text-xl" />
           </Link>
-          <h1 className="font-serif text-3xl font-semibold text-ink">Hoài Thương Wedding</h1>
+          <h1 className="font-display text-3xl font-semibold text-ink">Hoài Thương Wedding</h1>
           <p className="mt-1 text-sm text-ink-secondary">
             Cổng đăng ký &amp; điều phối nhân sự bưng quả
           </p>

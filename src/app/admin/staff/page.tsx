@@ -3,17 +3,38 @@ import { ListSkeleton } from "@/components/ui/skeleton";
 import { desc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { StaffManager, type AdminStaffListItem } from "@/components/admin/staff-manager";
+import {
+  StaffManager,
+  type AdminStaffListItem,
+  type StaffStatusFilter,
+} from "@/components/admin/staff-manager";
 import { getCurrentUser } from "@/server/dal/auth";
 import { getDb } from "@/server/db";
 import { staffProfiles, users } from "@/server/db/schema";
 
-async function AdminStaffContent() {
-  const auth = await getCurrentUser();
+const VALID_STAFF_FILTERS = new Set<StaffStatusFilter>([
+  "ALL",
+  "PENDING_APPROVAL",
+  "ACTIVE",
+  "INVITED",
+  "SUSPENDED",
+]);
+
+async function AdminStaffContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [auth, params] = await Promise.all([getCurrentUser(), searchParams]);
   if (!auth) redirect("/admin/login?next=/admin/staff");
   if (auth.user.role !== "ADMIN" || auth.user.status !== "ACTIVE") {
     redirect("/staff");
   }
+
+  const rawStatus = typeof params.status === "string" ? params.status : "ALL";
+  const initialFilter: StaffStatusFilter = VALID_STAFF_FILTERS.has(rawStatus as StaffStatusFilter)
+    ? (rawStatus as StaffStatusFilter)
+    : "ALL";
 
   const db = getDb();
   const rows = await db
@@ -47,22 +68,26 @@ async function AdminStaffContent() {
       : null,
   }));
 
-  return <StaffManager staffList={staffList} />;
+  return <StaffManager staffList={staffList} initialFilter={initialFilter} />;
 }
 
-export default function AdminStaffPage() {
+export default function AdminStaffPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <AdminShell>
       <div className="space-y-5">
         <div>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink">Quản lý Nhân sự</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Quản lý Nhân sự</h1>
           <p className="mt-1 text-sm text-ink-secondary">
             Tạo nhân sự khung, gửi link kích hoạt 1 lần qua Zalo cá nhân, xem bộ 4 ảnh cá nhân và
             xác minh danh tính.
           </p>
         </div>
         <Suspense fallback={<ListSkeleton rows={2} />}>
-          <AdminStaffContent />
+          <AdminStaffContent searchParams={searchParams} />
         </Suspense>
       </div>
     </AdminShell>

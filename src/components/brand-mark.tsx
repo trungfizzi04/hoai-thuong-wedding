@@ -8,11 +8,15 @@ export function BrandMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-sage-soft font-serif text-lg font-semibold text-ink",
+        "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-accent-soft font-display text-lg font-semibold text-ink",
         className,
       )}
     >
       HT
+      <span
+        aria-hidden="true"
+        className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent"
+      />
     </span>
   );
 }

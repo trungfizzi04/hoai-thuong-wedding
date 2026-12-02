@@ -33,7 +33,7 @@ export function LoginForm({ nextPath, initialError, deletedNotice }: LoginFormPr
       <div className="space-y-3">
         <a
           href={zaloHref}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blush-strong px-5 text-sm font-semibold text-ink transition-colors hover:bg-blush"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(236,93,136,0.24)] transition-colors hover:bg-accent-hover dark:shadow-none"
         >
           Đăng nhập 1 chạm bằng Zalo
         </a>

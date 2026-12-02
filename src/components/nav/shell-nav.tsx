@@ -56,7 +56,7 @@ function ShellNavView({
     return (
       <nav
         aria-label="Điều hướng chính"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-3">
           {items.map((item) => {
@@ -68,15 +68,19 @@ function ShellNavView({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
-                  active ? "text-ink" : "text-ink-secondary hover:text-ink",
+                  "relative flex min-h-14 flex-col items-center justify-center gap-1 pt-1.5 pb-1 text-[11px] font-medium transition-colors",
+                  active ? "font-semibold text-ink" : "text-ink-secondary hover:text-ink",
                 )}
               >
-                {active ? (
-                  <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-blush-strong" />
-                ) : null}
-                <Icon className="h-5 w-5" />
-                {item.label}
+                <Icon className={cn("h-5 w-5 transition-colors", active ? "text-accent" : "")} />
+                <span>{item.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full transition-opacity",
+                    active ? "bg-accent opacity-100" : "opacity-0",
+                  )}
+                />
               </Link>
             );
           })}
@@ -89,7 +93,7 @@ function ShellNavView({
     <nav
       aria-label="Điều hướng chính"
       className={cn(
-        placement === "sidebar" ? "flex flex-col gap-1" : "hidden items-center gap-1 md:flex",
+        placement === "sidebar" ? "flex flex-col gap-1.5" : "hidden items-center gap-1.5 md:flex",
       )}
     >
       {items.map((item) => {
@@ -101,14 +105,14 @@ function ShellNavView({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors",
+              "inline-flex min-h-10 items-center gap-2.5 rounded-full px-4 py-2 text-sm transition-all",
               active
-                ? "bg-sage-soft font-semibold text-ink"
-                : "font-medium text-ink-secondary hover:bg-sage-soft hover:text-ink",
+                ? "bg-ink font-semibold text-paper shadow-xs"
+                : "font-medium text-ink-secondary hover:bg-accent-soft/70 hover:text-ink",
             )}
           >
-            <Icon className="h-4 w-4" />
-            {item.label}
+            <Icon className={cn("h-4 w-4 shrink-0", active ? "text-accent" : "")} />
+            <span className="truncate">{item.label}</span>
           </Link>
         );
       })}

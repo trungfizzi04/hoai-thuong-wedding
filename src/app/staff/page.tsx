@@ -39,25 +39,27 @@ async function StaffHomeContent() {
   }));
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-4">
-        <div>
-          <p className="text-base font-bold text-ink">Chào {profile.fullName}!</p>
-          <p className="text-xs text-ink-secondary">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 shadow-[0_8px_24px_rgba(236,93,136,0.06)] dark:shadow-none">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-ink sm:text-base">
+            Chào {profile.fullName}!
+          </p>
+          <p className="mt-0.5 text-xs text-ink-secondary">
             {profile.gender === "MALE" ? "Nam" : "Nữ"} · {profile.heightCm} cm · Áo dài size{" "}
-            <strong>{profile.aoDaiSize}</strong> ·{" "}
-            <Link href="/staff/profile" className="underline">
+            <strong className="text-ink">{profile.aoDaiSize}</strong> ·{" "}
+            <Link href="/staff/profile" className="font-semibold text-accent hover:underline">
               Sửa hồ sơ &amp; 4 ảnh
             </Link>
           </p>
         </div>
         {user.status === "ACTIVE" ? (
-          <Badge variant="sage" className="gap-1">
+          <Badge variant="sage" className="shrink-0 gap-1">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Đã xác minh
           </Badge>
         ) : (
-          <Badge variant="warning" className="gap-1">
+          <Badge variant="warning" className="shrink-0 gap-1">
             <Clock className="h-3.5 w-3.5" />
             Chờ xác minh
           </Badge>

@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Cormorant_Garamond } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin", "vietnamese"],
   weight: ["500", "600", "700"],
   display: "swap",
 });
 
-const beVietnam = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta",
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
@@ -43,6 +43,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFF3F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1D1519" },
+  ],
 };
 
 /** Runs before first paint: Light by default, Dark only when the user explicitly chose it. */
@@ -53,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${beVietnam.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${plusJakarta.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
@@ -61,7 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <meta property="zalo-platform-site-verification" content={zaloVerifyCode} />
         ) : null}
       </head>
-      <body className="flex min-h-full flex-col bg-paper font-sans text-ink">
+      <body className="flex min-h-dvh flex-col bg-paper font-sans text-ink">
         <Providers>{children}</Providers>
       </body>
     </html>

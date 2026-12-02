@@ -101,7 +101,7 @@ export function StaffMySchedule({ items }: { items: StaffScheduleItem[] }) {
             <p>Bạn chưa đăng ký show nào.</p>
             <Link
               href="/staff"
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-blush-strong px-4 text-xs font-bold text-ink"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-white shadow-[0_6px_16px_rgba(236,93,136,0.22)] transition-colors hover:bg-accent-hover dark:shadow-none"
             >
               Xem các show đang mở tuyển →
             </Link>

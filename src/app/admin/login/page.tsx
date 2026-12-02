@@ -43,7 +43,7 @@ export default function AdminLoginPage({
           <Link href="/" className="mb-3">
             <BrandMark className="h-12 w-12 text-xl" />
           </Link>
-          <h1 className="font-serif text-3xl font-semibold text-ink">Cổng Quản trị (Admin)</h1>
+          <h1 className="font-display text-3xl font-semibold text-ink">Cổng Quản trị (Admin)</h1>
           <p className="mt-1 text-sm text-ink-secondary">Hoài Thương Wedding — Quản lý Show &amp; Nhân sự</p>
         </div>
 

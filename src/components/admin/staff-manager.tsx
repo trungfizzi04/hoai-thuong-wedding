@@ -51,10 +51,18 @@ const STATUS_FILTERS = [
   { key: "SUSPENDED", label: "Đã khóa" },
 ] as const;
 
-export function StaffManager({ staffList }: { staffList: AdminStaffListItem[] }) {
+export type StaffStatusFilter = (typeof STATUS_FILTERS)[number]["key"];
+
+export function StaffManager({
+  staffList,
+  initialFilter = "ALL",
+}: {
+  staffList: AdminStaffListItem[];
+  initialFilter?: StaffStatusFilter;
+}) {
   const router = useRouter();
   const toast = useToast();
-  const [filter, setFilter] = useState<(typeof STATUS_FILTERS)[number]["key"]>("ALL");
+  const [filter, setFilter] = useState<StaffStatusFilter>(initialFilter);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [inviteBox, setInviteBox] = useState<{ url: string; message: string } | null>(null);

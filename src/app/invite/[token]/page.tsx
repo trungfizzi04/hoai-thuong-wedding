@@ -68,7 +68,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <BrandMark className="mb-3 h-12 w-12 text-xl" />
-          <h1 className="font-serif text-3xl font-semibold text-ink">Kích hoạt tài khoản</h1>
+          <h1 className="font-display text-3xl font-semibold text-ink">Kích hoạt tài khoản</h1>
           <p className="mt-1 text-sm text-ink-secondary">Link mời riêng dùng 1 lần từ Hoài Thương Wedding</p>
         </div>
 

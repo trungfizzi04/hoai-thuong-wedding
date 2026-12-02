@@ -50,5 +50,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# unrelated local notes
+# unrelated local notes & Stitch local binding
 /docs.md
+.stitch.json

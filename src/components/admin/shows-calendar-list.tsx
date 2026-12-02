@@ -61,16 +61,20 @@ const STATUS_BADGE: Record<
   CANCELLED: { label: "Đã hủy", variant: "danger" },
 };
 
+export type AdminShowFilter = (typeof FILTERS)[number]["key"];
+
 export function ShowsCalendarList({
   shows,
   appOrigin,
+  initialFilter = "ALL",
 }: {
   shows: AdminShowItem[];
   appOrigin: string;
+  initialFilter?: AdminShowFilter;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
+  const [filter, setFilter] = useState<AdminShowFilter>(initialFilter);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -144,7 +148,7 @@ export function ShowsCalendarList({
 
         <Link
           href="/admin/shows/new"
-          className="inline-flex h-10 items-center justify-center rounded-xl bg-blush-strong px-4 text-xs font-semibold text-ink transition-colors hover:bg-blush"
+          className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-4 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(236,93,136,0.22)] transition-colors hover:bg-accent-hover dark:shadow-none"
         >
           + Tạo Show mới
         </Link>

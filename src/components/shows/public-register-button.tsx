@@ -48,11 +48,11 @@ export function PublicRegisterButton({
       <div className="space-y-2">
         <Link
           href={`/login?next=${encodeURIComponent(`/shows/${showId}`)}`}
-          className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-blush-strong px-6 text-sm font-semibold text-ink transition-colors hover:bg-blush"
+          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(236,93,136,0.24)] transition-colors hover:bg-accent-hover dark:shadow-none"
         >
           Đăng nhập Zalo để đăng ký 1 chạm →
         </Link>
-        <p className="text-center text-xs text-ink-secondary/80">
+        <p className="text-center text-xs text-ink-secondary">
           Sau khi bấm Cho phép trên Zalo sẽ quay lại đúng show này.
         </p>
       </div>
@@ -61,9 +61,9 @@ export function PublicRegisterButton({
 
   if (!isStaff) {
     return (
-      <div className="rounded-xl bg-sage-soft p-3.5 text-center text-xs text-ink">
+      <div className="rounded-2xl bg-accent-soft p-3.5 text-center text-xs text-ink">
         Bạn đang đăng nhập bằng tài khoản Quản trị viên.{" "}
-        <Link href={`/admin/shows/${showId}/edit`} className="font-bold underline">
+        <Link href={`/admin/shows/${showId}/edit`} className="font-bold text-accent underline">
           Chỉnh sửa show này
         </Link>
       </div>
@@ -74,7 +74,7 @@ export function PublicRegisterButton({
     return (
       <Link
         href="/onboarding"
-        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-blush-strong px-6 text-sm font-semibold text-ink hover:bg-blush"
+        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(236,93,136,0.24)] hover:bg-accent-hover dark:shadow-none"
       >
         Hoàn tất hồ sơ 1 lần để đăng ký show →
       </Link>

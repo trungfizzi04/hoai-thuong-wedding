@@ -25,7 +25,7 @@ export function InviteActivateForm({
       <div className="space-y-2.5">
         <a
           href={`/api/auth/zalo?invite=${encodeURIComponent(token)}`}
-          className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-blush-strong px-5 text-sm font-semibold text-ink transition-colors hover:bg-blush"
+          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(236,93,136,0.24)] transition-colors hover:bg-accent-hover dark:shadow-none"
         >
           Kích hoạt 1 chạm bằng Zalo
         </a>
