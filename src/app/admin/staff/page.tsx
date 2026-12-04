@@ -15,6 +15,7 @@ import { staffProfiles, users } from "@/server/db/schema";
 const VALID_STAFF_FILTERS = new Set<StaffStatusFilter>([
   "ALL",
   "PENDING_APPROVAL",
+  "REVIEW_NEEDED",
   "ACTIVE",
   "INVITED",
   "SUSPENDED",
@@ -47,26 +48,46 @@ async function AdminStaffContent({
     .where(eq(users.role, "STAFF"))
     .orderBy(desc(users.createdAt));
 
-  const staffList: AdminStaffListItem[] = rows.map(({ user, profile }) => ({
-    id: user.id,
-    loginPhone: user.loginPhone,
-    zaloName: user.zaloName,
-    zaloAvatarUrl: user.zaloAvatarUrl,
-    status: user.status,
-    createdAt: user.createdAt.toISOString(),
-    profile: profile
-      ? {
-          fullName: profile.fullName,
-          contactPhone: profile.contactPhone,
-          gender: profile.gender,
-          heightCm: profile.heightCm,
-          weightKg: profile.weightKg,
-          aoDaiSize: profile.aoDaiSize,
-          photoCount: profile.photoItems.length,
-          reputationScore: profile.reputationScore,
-        }
-      : null,
-  }));
+  // Soft-warning lookup: collect normalized phones belonging to SUSPENDED accounts
+  const suspendedPhones = new Set<string>();
+  for (const { user, profile } of rows) {
+    if (user.status === "SUSPENDED") {
+      if (profile?.contactPhone) suspendedPhones.add(profile.contactPhone.trim());
+      if (user.loginPhone) suspendedPhones.add(user.loginPhone.trim());
+    }
+  }
+
+  const staffList: AdminStaffListItem[] = rows.map(({ user, profile }) => {
+    const candidatePhones = [profile?.contactPhone?.trim(), user.loginPhone?.trim()].filter(
+      (p): p is string => Boolean(p),
+    );
+    const suspendedPhoneMatch =
+      user.status !== "SUSPENDED" && candidatePhones.some((p) => suspendedPhones.has(p));
+
+    return {
+      id: user.id,
+      loginPhone: user.loginPhone,
+      zaloName: user.zaloName,
+      zaloAvatarUrl: user.zaloAvatarUrl,
+      status: user.status,
+      suspendedPhoneMatch,
+      createdAt: user.createdAt.toISOString(),
+      profile: profile
+        ? {
+            fullName: profile.fullName,
+            contactPhone: profile.contactPhone,
+            gender: profile.gender,
+            heightCm: profile.heightCm,
+            weightKg: profile.weightKg,
+            aoDaiSize: profile.aoDaiSize,
+            photoCount: profile.photoItems.length,
+            reputationScore: profile.reputationScore,
+            identityReviewRequired: profile.identityReviewRequired,
+            identityReviewNote: profile.identityReviewNote,
+          }
+        : null,
+    };
+  });
 
   return <StaffManager staffList={staffList} initialFilter={initialFilter} />;
 }

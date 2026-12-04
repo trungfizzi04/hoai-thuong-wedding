@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { updateProfileSchema } from "@/lib/validations/auth";
@@ -10,7 +10,7 @@ import {
   revokeAllUserSessions,
 } from "@/server/dal/auth";
 import { getDb } from "@/server/db";
-import { staffProfiles, users } from "@/server/db/schema";
+import { registrations, shows, staffProfiles, users } from "@/server/db/schema";
 import { deleteAuthenticatedStaffPhoto } from "@/server/lib/cloudinary";
 import { logAuditEvent } from "@/server/services/audit";
 
@@ -39,6 +39,52 @@ export async function updateMyProfileAction(input: {
   }
 
   const db = getDb();
+  const prev = auth.profile;
+  const genderChanged = prev.gender !== parsed.data.gender;
+  const nameChanged = prev.fullName.trim() !== parsed.data.fullName.trim();
+  const phoneChanged = prev.contactPhone.trim() !== parsed.data.contactPhone.trim();
+
+  // Tiered identity protection: block gender change while staff has upcoming active registrations
+  if (genderChanged) {
+    const [activeUpcoming] = await db
+      .select({ id: registrations.id })
+      .from(registrations)
+      .innerJoin(shows, eq(registrations.showId, shows.id))
+      .where(
+        and(
+          eq(registrations.userId, auth.user.id),
+          inArray(registrations.status, ["PENDING", "APPROVED", "WAITLIST"]),
+          gt(shows.endAt, new Date()),
+        ),
+      )
+      .limit(1);
+
+    if (activeUpcoming) {
+      return {
+        ok: false,
+        error:
+          "Bạn đang có lịch show sắp diễn ra nên không thể tự đổi giới tính (ảnh hưởng đội hình Nam/Nữ). Vui lòng liên hệ Admin hỗ trợ.",
+      };
+    }
+  }
+
+  const reviewReasons: string[] = [];
+  if (auth.user.status === "ACTIVE") {
+    if (nameChanged) {
+      reviewReasons.push(`Đổi họ tên: "${prev.fullName}" → "${parsed.data.fullName}"`);
+    }
+    if (genderChanged) {
+      reviewReasons.push(
+        `Đổi giới tính: ${prev.gender === "MALE" ? "Nam" : "Nữ"} → ${parsed.data.gender === "MALE" ? "Nam" : "Nữ"}`,
+      );
+    }
+  }
+
+  const shouldFlagReview = reviewReasons.length > 0;
+  const nextReviewNote = shouldFlagReview
+    ? reviewReasons.join(" · ")
+    : prev.identityReviewNote;
+
   await db
     .update(staffProfiles)
     .set({
@@ -48,6 +94,8 @@ export async function updateMyProfileAction(input: {
       heightCm: parsed.data.heightCm,
       weightKg: parsed.data.weightKg,
       aoDaiSize: parsed.data.aoDaiSize,
+      identityReviewRequired: shouldFlagReview ? true : prev.identityReviewRequired,
+      identityReviewNote: nextReviewNote,
       updatedAt: new Date(),
     })
     .where(eq(staffProfiles.userId, auth.user.id));
@@ -61,13 +109,25 @@ export async function updateMyProfileAction(input: {
       heightCm: parsed.data.heightCm,
       weightKg: parsed.data.weightKg,
       aoDaiSize: parsed.data.aoDaiSize,
+      ...(nameChanged ? { previousFullName: prev.fullName, nextFullName: parsed.data.fullName } : {}),
+      ...(genderChanged ? { previousGender: prev.gender, nextGender: parsed.data.gender } : {}),
+      ...(phoneChanged
+        ? { previousContactPhone: prev.contactPhone, nextContactPhone: parsed.data.contactPhone }
+        : {}),
+      identityReviewFlagged: shouldFlagReview,
     },
   });
 
   revalidatePath("/staff");
   revalidatePath("/staff/profile");
+  revalidatePath("/admin/staff");
 
-  return { ok: true, message: "Đã cập nhật hồ sơ cá nhân thành công." };
+  return {
+    ok: true,
+    message: shouldFlagReview
+      ? "Đã cập nhật hồ sơ. Thay đổi họ tên/giới tính đã được gửi Admin xem lại (lịch show hiện tại vẫn giữ nguyên)."
+      : "Đã cập nhật hồ sơ cá nhân thành công.",
+  };
 }
 
 /**

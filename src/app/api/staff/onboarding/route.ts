@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { detectValidImageFormat } from "@/lib/security/image-magic";
 import { onboardingFieldsSchema } from "@/lib/validations/auth";
 import { getCurrentUser } from "@/server/dal/auth";
 import { getDb } from "@/server/db";
@@ -61,6 +62,12 @@ export async function POST(request: Request) {
       }
 
       const buffer = Buffer.from(await photoFile.arrayBuffer());
+      if (!detectValidImageFormat(buffer)) {
+        return NextResponse.json(
+          { error: "Tệp tải lên không phải ảnh JPG, PNG hoặc WebP hợp lệ." },
+          { status: 400 },
+        );
+      }
       const hash = computeBufferSha256(buffer);
       const alreadyExists = nextPhotoItems.some((item) => item.hash === hash);
 

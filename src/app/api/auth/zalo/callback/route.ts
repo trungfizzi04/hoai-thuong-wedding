@@ -1,14 +1,17 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 import {
   exchangeZaloCode,
   getZaloUserInfo,
   resolveAppOrigin,
 } from "@/lib/zalo";
 import {
+  ADMIN_SESSION_DAYS,
   createDbSession,
   hashSessionToken,
   SESSION_COOKIE_NAME,
+  STAFF_SESSION_DAYS,
 } from "@/server/dal/auth";
 import { getDb } from "@/server/db";
 import { inviteTokens, staffProfiles, users } from "@/server/db/schema";
@@ -245,12 +248,13 @@ export async function GET(request: NextRequest) {
       targetUser = created;
     }
 
-    // Create DB-backed session cookie
-    const { rawToken, expiresAt } = await createDbSession(targetUser.id);
+    // Create DB-backed session cookie (shorter TTL for Admin)
+    const sessionDays = targetUser.role === "ADMIN" ? ADMIN_SESSION_DAYS : STAFF_SESSION_DAYS;
+    const { rawToken, expiresAt } = await createDbSession(targetUser.id, sessionDays);
 
     let destination = "/staff";
     if (targetUser.role === "ADMIN") {
-      destination = nextPath?.startsWith("/admin") ? nextPath : "/admin";
+      destination = sanitizeNextPath(nextPath, "/admin", "/admin");
     } else {
       const [existingProfile] = await db
         .select({ id: staffProfiles.id })
@@ -260,8 +264,8 @@ export async function GET(request: NextRequest) {
 
       if (!existingProfile) {
         destination = "/onboarding";
-      } else if (nextPath && nextPath.startsWith("/")) {
-        destination = nextPath;
+      } else {
+        destination = sanitizeNextPath(nextPath, "/staff");
       }
     }
 

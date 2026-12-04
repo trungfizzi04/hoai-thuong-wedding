@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Download, ImagePlus, RefreshCw, ShieldAlert, Star, Trash2 } from "lucide-react";
+import { Download, ImagePlus, LogOut, RefreshCw, ShieldAlert, Star, Trash2 } from "lucide-react";
 import { PhotoLightbox } from "@/components/staff/photo-lightbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { useConfirm } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { compressImageFile } from "@/lib/client-image";
 import { AO_DAI_SIZES } from "@/lib/validations/auth";
+import { logoutAllDevicesAction } from "@/server/actions/auth";
 import { anonymizeMyAccountAction, updateMyProfileAction } from "@/server/actions/staff";
 
 interface ProfileEditorProps {
@@ -541,11 +542,30 @@ export function ProfileEditor({
         <CardContent className="flex flex-wrap gap-3">
           <a
             href="/api/me/export"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-sage-soft"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-accent-soft/60"
           >
             <Download className="h-4 w-4" />
             Xuất dữ liệu cá nhân (JSON)
           </a>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              const res = await confirmDialog({
+                title: "Đăng xuất khỏi mọi thiết bị?",
+                description:
+                  "Tất cả phiên đăng nhập trên các điện thoại/trình duyệt khác sẽ bị đăng xuất ngay lập tức. Bạn sẽ cần bấm đăng nhập lại bằng Zalo.",
+                confirmLabel: "Đăng xuất tất cả",
+                destructive: true,
+              });
+              if (!res.confirmed) return;
+              await logoutAllDevicesAction();
+            }}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Đăng xuất mọi thiết bị
+          </Button>
           {userRole !== "ADMIN" ? (
             <Button
               type="button"

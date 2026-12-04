@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { redirect } from "next/navigation";
 import { StaffMySchedule, type StaffScheduleItem } from "@/components/staff/my-schedule";
+import type { StaffAoDaiTask } from "@/components/staff/ao-dai-proof-box";
+import { normalizeAoDaiHandoff } from "@/lib/ao-dai-handoff";
 import { getCurrentUser } from "@/server/dal/auth";
 import { getStaffMySchedule } from "@/server/dal/shows";
 
@@ -14,6 +16,38 @@ async function ScheduleContent() {
 
   const items: StaffScheduleItem[] = rows.map((r) => {
     const isApproved = r.registrationStatus === "APPROVED";
+    const handoff = normalizeAoDaiHandoff(r.show.aoDaiHandoff);
+    let aoDaiTask: StaffAoDaiTask | null = null;
+
+    if (isApproved) {
+      if (handoff.mode === "COMBINED" && handoff.combined.assigneeUserId === auth.user.id) {
+        aoDaiTask = {
+          slotKey: "combined",
+          slotLabel: "Áo Dài Chung (Nam & Nữ)",
+          status: handoff.combined.status,
+          hasProofPhoto: Boolean(handoff.combined.returnPhotoPublicId),
+          accessoryNote: handoff.combined.accessoryNote,
+        };
+      } else if (handoff.mode === "SPLIT") {
+        if (handoff.male.assigneeUserId === auth.user.id) {
+          aoDaiTask = {
+            slotKey: "male",
+            slotLabel: "Áo Dài Đội Nam",
+            status: handoff.male.status,
+            hasProofPhoto: Boolean(handoff.male.returnPhotoPublicId),
+            accessoryNote: handoff.male.accessoryNote,
+          };
+        } else if (handoff.female.assigneeUserId === auth.user.id) {
+          aoDaiTask = {
+            slotKey: "female",
+            slotLabel: "Áo Dài Đội Nữ",
+            status: handoff.female.status,
+            hasProofPhoto: Boolean(handoff.female.returnPhotoPublicId),
+            accessoryNote: handoff.female.accessoryNote,
+          };
+        }
+      }
+    }
 
     return {
       registrationId: r.registrationId,
@@ -22,6 +56,7 @@ async function ScheduleContent() {
       cancelReason: r.cancelReason,
       canSelfCancel: r.canSelfCancel,
       lockedWithin24h: r.lockedWithin24h,
+      aoDaiTask,
       show: {
         id: r.show.id,
         title: r.show.title,

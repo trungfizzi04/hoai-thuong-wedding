@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { detectValidImageFormat } from "@/lib/security/image-magic";
 import { getCurrentUser } from "@/server/dal/auth";
 import { getDb } from "@/server/db";
 import { staffProfiles, type StaffPhotoItem } from "@/server/db/schema";
@@ -11,6 +12,7 @@ import {
   MAX_STAFF_PHOTOS,
   uploadAuthenticatedStaffPhoto,
 } from "@/server/lib/cloudinary";
+import { logAuditEvent } from "@/server/services/audit";
 
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -70,6 +72,12 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await photoFile.arrayBuffer());
+    if (!detectValidImageFormat(buffer)) {
+      return NextResponse.json(
+        { error: "Tệp tải lên không phải ảnh JPG, PNG hoặc WebP hợp lệ." },
+        { status: 400 },
+      );
+    }
     const hash = computeBufferSha256(buffer);
     const duplicateIndex = currentItems.findIndex((item) => item.hash === hash);
     const db = getDb();
@@ -123,14 +131,33 @@ export async function POST(request: Request) {
       nextItems.push(newItem);
     }
 
+    const primaryChanged = (nextItems[0]?.publicId ?? null) !== (auth.profile.primaryPhotoPublicId ?? null);
+    const shouldFlagReview = auth.user.status === "ACTIVE" && primaryChanged;
+
     await db
       .update(staffProfiles)
       .set({
         photoItems: nextItems,
         primaryPhotoPublicId: nextItems[0]?.publicId ?? null,
+        ...(shouldFlagReview
+          ? {
+              identityReviewRequired: true,
+              identityReviewNote: "Thay đổi ảnh chính hồ sơ",
+            }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(staffProfiles.userId, auth.user.id));
+
+    if (shouldFlagReview) {
+      await logAuditEvent(db, {
+        actorUserId: auth.user.id,
+        action: "CHANGE_PRIMARY_PHOTO",
+        targetType: "USER",
+        targetId: auth.user.id,
+        metadata: { via: isReplacing ? "REPLACE" : "UPLOAD" },
+      });
+    }
 
     if (oldPublicIdToDelete) {
       await deleteAuthenticatedStaffPhoto(oldPublicIdToDelete);
@@ -178,14 +205,33 @@ export async function DELETE(request: Request) {
   const [removed] = currentItems.splice(index, 1);
   const db = getDb();
 
+  const primaryChanged = index === 0;
+  const shouldFlagReview = auth.user.status === "ACTIVE" && primaryChanged;
+
   await db
     .update(staffProfiles)
     .set({
       photoItems: currentItems,
       primaryPhotoPublicId: currentItems[0]?.publicId ?? null,
+      ...(shouldFlagReview
+        ? {
+            identityReviewRequired: true,
+            identityReviewNote: "Xóa ảnh chính và đổi sang ảnh khác",
+          }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(staffProfiles.userId, auth.user.id));
+
+  if (shouldFlagReview) {
+    await logAuditEvent(db, {
+      actorUserId: auth.user.id,
+      action: "CHANGE_PRIMARY_PHOTO",
+      targetType: "USER",
+      targetId: auth.user.id,
+      metadata: { via: "DELETE_SLOT_0" },
+    });
+  }
 
   if (removed?.publicId) {
     await deleteAuthenticatedStaffPhoto(removed.publicId);
@@ -225,14 +271,33 @@ export async function PATCH(request: Request) {
   const [chosen] = items.splice(primaryIndex, 1);
   const nextItems = [chosen, ...items];
 
-  await getDb()
+  const shouldFlagReview = auth.user.status === "ACTIVE";
+  const db = getDb();
+
+  await db
     .update(staffProfiles)
     .set({
       photoItems: nextItems,
       primaryPhotoPublicId: nextItems[0]?.publicId ?? null,
+      ...(shouldFlagReview
+        ? {
+            identityReviewRequired: true,
+            identityReviewNote: "Đổi ảnh chính hồ sơ",
+          }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(staffProfiles.userId, auth.user.id));
+
+  if (shouldFlagReview) {
+    await logAuditEvent(db, {
+      actorUserId: auth.user.id,
+      action: "CHANGE_PRIMARY_PHOTO",
+      targetType: "USER",
+      targetId: auth.user.id,
+      metadata: { via: "SET_PRIMARY" },
+    });
+  }
 
   return NextResponse.json({
     ok: true,

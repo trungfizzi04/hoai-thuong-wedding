@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 import {
   generateCodeChallenge,
   generateCodeVerifier,
@@ -56,8 +57,9 @@ export async function GET(request: NextRequest) {
     response.cookies.delete("zalo_invite_token");
   }
 
-  if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
-    response.cookies.set("zalo_auth_next", nextPath, baseCookie);
+  const safeNext = sanitizeNextPath(nextPath, "");
+  if (safeNext) {
+    response.cookies.set("zalo_auth_next", safeNext, baseCookie);
   } else {
     response.cookies.delete("zalo_auth_next");
   }

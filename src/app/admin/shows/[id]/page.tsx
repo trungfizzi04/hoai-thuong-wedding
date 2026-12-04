@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ShowReviewPanel, type ShowApplicantItem } from "@/components/admin/show-review-panel";
+import { normalizeAoDaiHandoff } from "@/lib/ao-dai-handoff";
 import { getCurrentUser } from "@/server/dal/auth";
 import { getAdminShowDetail } from "@/server/dal/show-detail";
 
@@ -23,6 +24,7 @@ async function AdminShowDetailContent({ params }: { params: Promise<{ id: string
   const applicants: ShowApplicantItem[] = detail.applicants.map((r) => ({
     registrationId: r.registration.id,
     status: r.registration.status,
+    attendanceStatus: r.registration.attendanceStatus ?? "NONE",
     isConfirmed: r.registration.isConfirmed,
     cancelReason: r.registration.cancelReason,
     createdAt: r.registration.createdAt.toISOString(),
@@ -42,6 +44,8 @@ async function AdminShowDetailContent({ params }: { params: Promise<{ id: string
           aoDaiSize: r.profile.aoDaiSize,
           photoCount: r.profile.photoItems.length,
           reputationScore: r.profile.reputationScore,
+          noShowCount: r.profile.noShowCount,
+          identityReviewRequired: r.profile.identityReviewRequired,
         }
       : null,
   }));
@@ -61,6 +65,7 @@ async function AdminShowDetailContent({ params }: { params: Promise<{ id: string
         dressCode: detail.show.dressCode,
         status: detail.show.status,
         zaloGroupUrl: detail.show.zaloGroupUrl,
+        aoDaiHandoff: normalizeAoDaiHandoff(detail.show.aoDaiHandoff),
       }}
       summary={detail.summary}
       applicants={applicants}

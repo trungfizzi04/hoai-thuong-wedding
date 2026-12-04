@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createInvitedStaffSchema } from "@/lib/validations/auth";
 import {
@@ -119,9 +119,16 @@ export async function regenerateInviteLinkAction(userId: string): Promise<Create
 
   const rawToken = generateOpaqueToken(24);
   const tokenHash = hashSessionToken(rawToken);
-  const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 60 * 60 * 1000);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + INVITE_TTL_HOURS * 60 * 60 * 1000);
 
   await db.transaction(async (tx) => {
+    // Invalidate all previously unused invite links for this user
+    await tx
+      .update(inviteTokens)
+      .set({ usedAt: now })
+      .where(and(eq(inviteTokens.userId, target.id), isNull(inviteTokens.usedAt)));
+
     await tx.insert(inviteTokens).values({
       userId: target.id,
       tokenHash,
@@ -153,7 +160,13 @@ export async function verifyStaffAction(userId: string): Promise<{ ok: boolean; 
     await tx.update(users).set({ status: "ACTIVE" }).where(eq(users.id, userId));
     await tx
       .update(staffProfiles)
-      .set({ verifiedBy: admin.user.id, verifiedAt: now, updatedAt: now })
+      .set({
+        verifiedBy: admin.user.id,
+        verifiedAt: now,
+        identityReviewRequired: false,
+        identityReviewNote: null,
+        updatedAt: now,
+      })
       .where(eq(staffProfiles.userId, userId));
 
     await logAuditEvent(tx, {
@@ -166,6 +179,110 @@ export async function verifyStaffAction(userId: string): Promise<{ ok: boolean; 
 
   revalidatePath("/admin/staff");
   return { ok: true };
+}
+
+export async function clearIdentityReviewAction(
+  userId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  const now = new Date();
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(staffProfiles)
+      .set({
+        verifiedBy: admin.user.id,
+        verifiedAt: now,
+        identityReviewRequired: false,
+        identityReviewNote: null,
+        updatedAt: now,
+      })
+      .where(eq(staffProfiles.userId, userId));
+
+    await logAuditEvent(tx, {
+      actorUserId: admin.user.id,
+      action: "CONFIRM_IDENTITY_REVIEW",
+      targetType: "USER",
+      targetId: userId,
+    });
+  });
+
+  revalidatePath("/admin/staff");
+  return { ok: true };
+}
+
+/**
+ * Account recovery when a staff member loses or changes their Zalo account:
+ * - Revokes all existing sessions immediately
+ * - Unlinks old zaloId while keeping full show history, profile, photos & reputation score
+ * - Invalidates old unused invite tokens and issues a fresh 72h recovery link
+ */
+export async function resetStaffZaloLinkAction(userId: string): Promise<CreateInviteResult> {
+  const admin = await requireAdmin();
+  if (userId === admin.user.id) {
+    return { ok: false, error: "Không thể đặt lại liên kết Zalo cho tài khoản Quản trị viên." };
+  }
+
+  const db = getDb();
+  const [target] = await db
+    .select({
+      id: users.id,
+      zaloId: users.zaloId,
+      zaloName: users.zaloName,
+      loginPhone: users.loginPhone,
+      role: users.role,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!target || target.role !== "STAFF") {
+    return { ok: false, error: "Không tìm thấy tài khoản nhân sự hợp lệ." };
+  }
+
+  const rawToken = generateOpaqueToken(24);
+  const tokenHash = hashSessionToken(rawToken);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + INVITE_TTL_HOURS * 60 * 60 * 1000);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({
+        zaloId: null,
+        zaloAvatarUrl: null,
+      })
+      .where(eq(users.id, target.id));
+
+    await tx
+      .update(inviteTokens)
+      .set({ usedAt: now })
+      .where(and(eq(inviteTokens.userId, target.id), isNull(inviteTokens.usedAt)));
+
+    await tx.insert(inviteTokens).values({
+      userId: target.id,
+      tokenHash,
+      expiresAt,
+    });
+
+    await logAuditEvent(tx, {
+      actorUserId: admin.user.id,
+      action: "RESET_ZALO_LINK",
+      targetType: "USER",
+      targetId: target.id,
+      metadata: { previousZaloId: target.zaloId },
+    });
+  });
+
+  await revokeAllUserSessions(target.id);
+  revalidatePath("/admin/staff");
+
+  const { inviteUrl, inviteMessage } = buildInviteShareData(
+    target.zaloName || target.loginPhone || "bạn",
+    rawToken,
+  );
+  return { ok: true, inviteUrl, inviteMessage };
 }
 
 export async function toggleSuspendStaffAction(

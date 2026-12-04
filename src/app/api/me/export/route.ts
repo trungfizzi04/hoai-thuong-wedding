@@ -55,7 +55,6 @@ export async function GET() {
           weightKg: auth.profile.weightKg,
           aoDaiSize: auth.profile.aoDaiSize,
           photoCount: auth.profile.photoItems.length,
-          reputationScore: auth.profile.reputationScore,
           consentAcceptedAt: auth.profile.consentAcceptedAt,
           updatedAt: auth.profile.updatedAt,
         }

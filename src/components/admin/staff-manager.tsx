@@ -3,10 +3,12 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   CheckCircle2,
   Copy,
   Link2,
   Lock,
+  RefreshCcw,
   Unlock,
   UserPlus,
 } from "lucide-react";
@@ -16,10 +18,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useConfirm } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import {
+  clearIdentityReviewAction,
   createInvitedStaffAction,
   regenerateInviteLinkAction,
+  resetStaffZaloLinkAction,
   toggleSuspendStaffAction,
   verifyStaffAction,
 } from "@/server/actions/admin-staff";
@@ -30,6 +35,7 @@ export interface AdminStaffListItem {
   zaloName: string | null;
   zaloAvatarUrl: string | null;
   status: "INVITED" | "PENDING_APPROVAL" | "ACTIVE" | "SUSPENDED";
+  suspendedPhoneMatch?: boolean;
   createdAt: string;
   profile: {
     fullName: string;
@@ -40,12 +46,15 @@ export interface AdminStaffListItem {
     aoDaiSize: string;
     photoCount: number;
     reputationScore: number;
+    identityReviewRequired?: boolean;
+    identityReviewNote?: string | null;
   } | null;
 }
 
 const STATUS_FILTERS = [
   { key: "ALL", label: "Tất cả" },
   { key: "PENDING_APPROVAL", label: "Chờ xác minh" },
+  { key: "REVIEW_NEEDED", label: "Cần xem lại" },
   { key: "ACTIVE", label: "Đang hoạt động" },
   { key: "INVITED", label: "Đã mời" },
   { key: "SUSPENDED", label: "Đã khóa" },
@@ -62,6 +71,7 @@ export function StaffManager({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const confirm = useConfirm();
   const [filter, setFilter] = useState<StaffStatusFilter>(initialFilter);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -71,7 +81,11 @@ export function StaffManager({
   const [isPending, startTransition] = useTransition();
 
   const filtered =
-    filter === "ALL" ? staffList : staffList.filter((item) => item.status === filter);
+    filter === "ALL"
+      ? staffList
+      : filter === "REVIEW_NEEDED"
+        ? staffList.filter((item) => item.profile?.identityReviewRequired || item.suspendedPhoneMatch)
+        : staffList.filter((item) => item.status === filter);
 
   function handleCreateInvite(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -116,6 +130,41 @@ export function StaffManager({
         return;
       }
       toast.success("Đã xác minh danh tính nhân sự (ACTIVE).");
+      router.refresh();
+    });
+  }
+
+  function handleClearIdentityReview(userId: string) {
+    startTransition(async () => {
+      const res = await clearIdentityReviewAction(userId);
+      if (!res.ok) {
+        toast.error(res.error || "Không thể xác nhận lại hồ sơ.");
+        return;
+      }
+      toast.success("Đã xác nhận lại thông tin định danh.");
+      router.refresh();
+    });
+  }
+
+  async function handleResetZaloLink(staff: AdminStaffListItem) {
+    const res = await confirm({
+      title: "Đặt lại liên kết Zalo?",
+      description: `Hệ thống sẽ đăng xuất toàn bộ phiên hiện tại của ${staff.profile?.fullName || staff.zaloName || "nhân sự này"}, gỡ nick Zalo cũ và tạo link 72 giờ để liên kết nick Zalo mới (giữ nguyên toàn bộ lịch sử show, 4 ảnh & điểm uy tín).`,
+      confirmLabel: "Đặt lại & tạo link 72h",
+      destructive: true,
+    });
+    if (!res.confirmed) return;
+
+    startTransition(async () => {
+      const r = await resetStaffZaloLinkAction(staff.id);
+      if (!r.ok) {
+        toast.error(r.error || "Không thể đặt lại liên kết Zalo.");
+        return;
+      }
+      if (r.inviteUrl && r.inviteMessage) {
+        setInviteBox({ url: r.inviteUrl, message: r.inviteMessage });
+      }
+      toast.success("Đã gỡ Zalo cũ và tạo link liên kết mới (72 giờ). Hãy gửi cho nhân sự.");
       router.refresh();
     });
   }
@@ -280,7 +329,24 @@ export function StaffManager({
                         ) : (
                           <Badge variant="danger">Đã khóa</Badge>
                         )}
+                        {staff.profile?.identityReviewRequired ? (
+                          <Badge variant="warning" className="gap-1">
+                            <AlertTriangle className="h-3 w-3" />
+                            Cần xem lại định danh
+                          </Badge>
+                        ) : null}
+                        {staff.suspendedPhoneMatch ? (
+                          <Badge variant="danger" className="gap-1">
+                            <AlertTriangle className="h-3 w-3" />
+                            Trùng SĐT tài khoản bị khóa
+                          </Badge>
+                        ) : null}
                       </div>
+                      {staff.profile?.identityReviewRequired && staff.profile.identityReviewNote ? (
+                        <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
+                          Thay đổi gần nhất: {staff.profile.identityReviewNote}
+                        </p>
+                      ) : null}
                       <p className="text-xs text-ink-secondary">
                         SĐT: <strong>{staff.profile?.contactPhone || staff.loginPhone || "—"}</strong>
                         {staff.zaloName ? ` · Zalo: ${staff.zaloName}` : ""}
@@ -312,6 +378,18 @@ export function StaffManager({
                         Xác minh danh tính
                       </Button>
                     ) : null}
+                    {staff.status === "ACTIVE" && staff.profile?.identityReviewRequired ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        disabled={isPending}
+                        onClick={() => handleClearIdentityReview(staff.id)}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Xác nhận lại
+                      </Button>
+                    ) : null}
                     {staff.status === "INVITED" ? (
                       <Button
                         type="button"
@@ -322,6 +400,18 @@ export function StaffManager({
                       >
                         <Link2 className="h-3.5 w-3.5" />
                         Cấp lại link mời
+                      </Button>
+                    ) : null}
+                    {staff.status === "ACTIVE" || staff.status === "PENDING_APPROVAL" ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={() => void handleResetZaloLink(staff)}
+                      >
+                        <RefreshCcw className="h-3.5 w-3.5" />
+                        Đặt lại Zalo
                       </Button>
                     ) : null}
                     {staff.status !== "SUSPENDED" ? (

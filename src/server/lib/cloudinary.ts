@@ -82,6 +82,46 @@ export async function uploadAuthenticatedStaffPhoto(
 }
 
 /**
+ * Upload Ao Dai return proof photo as `authenticated` (private), normalized to max 1280px WebP.
+ */
+export async function uploadAuthenticatedAoDaiProof(
+  fileBuffer: Buffer,
+  showId: string,
+  slot: string,
+): Promise<{ publicId: string }> {
+  ensureCloudinaryConfigured();
+
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: "hoai-thuong-wedding/ao-dai-proof",
+        public_id: `aodai_${showId.slice(0, 8)}_${slot}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+        resource_type: "image",
+        type: "authenticated",
+        format: "webp",
+        transformation: [
+          {
+            width: 1280,
+            height: 1600,
+            crop: "limit",
+            quality: "auto:good",
+          },
+        ],
+      },
+      (error, result) => {
+        if (error || !result?.public_id) {
+          reject(error ?? new Error("Upload ảnh minh chứng thất bại."));
+          return;
+        }
+        resolve({ publicId: result.public_id });
+      },
+    );
+
+    uploadStream.end(fileBuffer);
+  });
+}
+
+/**
  * Permanently delete an authenticated staff photo from Cloudinary.
  */
 export async function deleteAuthenticatedStaffPhoto(publicId: string): Promise<void> {

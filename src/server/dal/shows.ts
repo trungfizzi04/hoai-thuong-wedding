@@ -156,6 +156,7 @@ export async function getStaffMySchedule(userId: string) {
         dressCode: shows.dressCode,
         status: shows.status,
         zaloGroupUrl: shows.zaloGroupUrl,
+        aoDaiHandoff: shows.aoDaiHandoff,
       },
     })
     .from(registrations)

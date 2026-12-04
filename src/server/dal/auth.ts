@@ -5,7 +5,9 @@ import { getDb } from "@/server/db";
 import { sessions, staffProfiles, users, type StaffProfile, type User } from "@/server/db/schema";
 
 export const SESSION_COOKIE_NAME = "htw_session";
-const DEFAULT_SESSION_DAYS = 60;
+export const ADMIN_SESSION_DAYS = 14;
+export const STAFF_SESSION_DAYS = 60;
+const DEFAULT_SESSION_DAYS = STAFF_SESSION_DAYS;
 
 export class UnauthorizedError extends Error {
   constructor(message = "Bạn cần đăng nhập để thực hiện thao tác này.") {

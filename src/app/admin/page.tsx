@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, CalendarDays, UserCheck, Users } from "lucide-react";
+import { AdminSecurityPanel } from "@/components/admin/admin-security-panel";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser } from "@/server/dal/auth";
@@ -134,6 +135,8 @@ async function AdminOverviewContent() {
           Quản lý Nhân sự
         </Link>
       </div>
+
+      <AdminSecurityPanel />
     </div>
   );
 }

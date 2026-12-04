@@ -126,6 +126,27 @@ export interface StaffPhotoItem {
   hash: string;
 }
 
+export type AttendanceStatus = "NONE" | "ON_TIME" | "LATE" | "NO_SHOW";
+
+export type AoDaiHandoffSlotKey = "combined" | "male" | "female";
+
+export interface AoDaiHandoffSlot {
+  assigneeUserId: string | null;
+  assigneeName: string | null;
+  status: "PENDING" | "PICKED_UP" | "RETURNED";
+  pickedUpAt: string | null;
+  returnedAt: string | null;
+  returnPhotoPublicId: string | null;
+  accessoryNote: string | null;
+}
+
+export interface ShowAoDaiHandoff {
+  mode: "COMBINED" | "SPLIT";
+  combined: AoDaiHandoffSlot;
+  male: AoDaiHandoffSlot;
+  female: AoDaiHandoffSlot;
+}
+
 /**
  * 5. STAFF_PROFILES — Hồ sơ tối thiểu 6 trường + album tối đa 4 ảnh cá nhân (tách biệt avatar Zalo)
  */
@@ -148,8 +169,11 @@ export const staffProfiles = pgTable(
     encryptedBankInfo: text("encrypted_bank_info"),
     isTrusted: boolean("is_trusted").notNull().default(false),
     reputationScore: integer("reputation_score").notNull().default(100),
+    noShowCount: integer("no_show_count").notNull().default(0),
     verifiedBy: uuid("verified_by").references(() => users.id, { onDelete: "set null" }),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    identityReviewRequired: boolean("identity_review_required").notNull().default(false),
+    identityReviewNote: text("identity_review_note"),
     consentAcceptedAt: timestamp("consent_accepted_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -180,6 +204,7 @@ export const shows = pgTable(
     clientName: text("client_name"),
     clientPhone: text("client_phone"),
     totalRevenue: integer("total_revenue"),
+    aoDaiHandoff: jsonb("ao_dai_handoff").$type<ShowAoDaiHandoff | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("shows_status_gather_at_idx").on(t.status, t.gatherAt)],
@@ -204,6 +229,8 @@ export const registrations = pgTable(
     isTeamLeader: boolean("is_team_leader").notNull().default(false),
     aoDaiStatus: aoDaiStatusEnum("ao_dai_status").notNull().default("NONE"),
     paymentStatus: paymentStatusEnum("payment_status").notNull().default("UNPAID"),
+    attendanceStatus: text("attendance_status").$type<AttendanceStatus>().notNull().default("NONE"),
+    attendanceMarkedAt: timestamp("attendance_marked_at", { withTimezone: true }),
     reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     cancelledBy: uuid("cancelled_by").references(() => users.id, { onDelete: "set null" }),

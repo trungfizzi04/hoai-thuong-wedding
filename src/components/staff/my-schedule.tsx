@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, ExternalLink, MapPin, XCircle } from "lucide-react";
+import { StaffAoDaiProofBox, type StaffAoDaiTask } from "@/components/staff/ao-dai-proof-box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +23,7 @@ export interface StaffScheduleItem {
   cancelReason: string | null;
   canSelfCancel: boolean;
   lockedWithin24h: boolean;
+  aoDaiTask: StaffAoDaiTask | null;
   show: {
     id: string;
     title: string;
@@ -144,6 +146,10 @@ export function StaffMySchedule({ items }: { items: StaffScheduleItem[] }) {
                       {item.show.address}, {item.show.district}
                     </p>
                   </div>
+
+                  {item.aoDaiTask ? (
+                    <StaffAoDaiProofBox showId={item.show.id} task={item.aoDaiTask} />
+                  ) : null}
 
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {item.registrationStatus === "APPROVED" && !item.isConfirmed ? (

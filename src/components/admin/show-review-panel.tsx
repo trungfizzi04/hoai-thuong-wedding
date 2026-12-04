@@ -5,28 +5,34 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  BellRing,
   CheckCircle2,
   Clock,
   Copy,
   Edit3,
   Shirt,
+  Sparkles,
   UserCheck,
   Users,
   XCircle,
 } from "lucide-react";
+import { AoDaiHandoffPanel } from "@/components/admin/ao-dai-handoff-panel";
 import { PhotoLightbox } from "@/components/staff/photo-lightbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { formatVietnamDateTime, formatVnd } from "@/lib/utils";
+import { cn, formatVietnamDateTime, formatVnd } from "@/lib/utils";
 import { AO_DAI_SIZES } from "@/lib/validations/auth";
+import { markAttendanceAction } from "@/server/actions/admin-operations";
 import { reviewRegistrationAction } from "@/server/actions/admin-review";
 import type { SizeBreakdown } from "@/server/dal/show-detail";
+import type { AttendanceStatus, ShowAoDaiHandoff } from "@/server/db/schema";
 
 export interface ShowApplicantItem {
   registrationId: string;
   status: "PENDING" | "APPROVED" | "WAITLIST" | "REJECTED" | "CANCELLED" | "NO_SHOW";
+  attendanceStatus: AttendanceStatus;
   isConfirmed: boolean;
   cancelReason: string | null;
   createdAt: string;
@@ -45,6 +51,8 @@ export interface ShowApplicantItem {
     aoDaiSize: (typeof AO_DAI_SIZES)[number];
     photoCount: number;
     reputationScore: number;
+    noShowCount: number;
+    identityReviewRequired?: boolean;
   } | null;
 }
 
@@ -62,6 +70,7 @@ export interface ShowReviewPanelProps {
     dressCode: string;
     status: string;
     zaloGroupUrl: string | null;
+    aoDaiHandoff: ShowAoDaiHandoff;
   };
   summary: {
     approvedMale: number;
@@ -102,11 +111,85 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
   const [genderFilter, setGenderFilter] = useState<(typeof GENDER_TABS)[number]["key"]>("ALL");
   const [verifiedMap, setVerifiedMap] = useState<Record<string, boolean>>({});
   const [copiedApproved, setCopiedApproved] = useState(false);
+  const [copiedReminder, setCopiedReminder] = useState(false);
   const [lightbox, setLightbox] = useState<{ staffId: string; index: number; count: number } | null>(
     null,
   );
   const [busyRegId, setBusyRegId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const needMale = summary.approvedMale < show.requiredMale;
+  const needFemale = summary.approvedFemale < show.requiredFemale;
+
+  const waitlistSuggestions = applicants
+    .filter((a) => {
+      if (a.status !== "WAITLIST" || !a.profile) return false;
+      if (a.profile.gender === "MALE" && needMale) return true;
+      if (a.profile.gender === "FEMALE" && needFemale) return true;
+      return false;
+    })
+    .sort((a, b) => {
+      const aNoShow = a.profile?.noShowCount ?? 0;
+      const bNoShow = b.profile?.noShowCount ?? 0;
+      if (aNoShow !== bNoShow) return aNoShow - bNoShow;
+      return (b.profile?.reputationScore ?? 0) - (a.profile?.reputationScore ?? 0);
+    })
+    .slice(0, 4);
+
+  const approvedCandidates = applicants
+    .filter((a) => a.status === "APPROVED" && a.profile)
+    .map((a) => ({
+      userId: a.user.id,
+      fullName: a.profile!.fullName,
+      gender: a.profile!.gender,
+    }));
+
+  function handleMarkAttendance(registrationId: string, nextStatus: AttendanceStatus) {
+    setBusyRegId(registrationId);
+    startTransition(async () => {
+      const res = await markAttendanceAction({
+        showId: show.id,
+        registrationId,
+        attendanceStatus: nextStatus,
+      });
+      setBusyRegId(null);
+      if (!res.ok) {
+        toast.error(res.error || "Chấm công thất bại.");
+        return;
+      }
+      toast.success(res.message || "Đã cập nhật điểm danh.");
+      router.refresh();
+    });
+  }
+
+  async function handleCopyConfirmReminder() {
+    const unconfirmed = applicants.filter((a) => a.status === "APPROVED" && !a.isConfirmed);
+    if (unconfirmed.length === 0) {
+      toast.info("Tất cả nhân sự đã bấm Confirm rồi!");
+      return;
+    }
+
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const lines: string[] = [
+      `⏰ NHẮC XÁC NHẬN (CONFIRM) ĐI SHOW — ${show.title.toUpperCase()}`,
+      `📅 Giờ có mặt: ${formatVietnamDateTime(show.gatherAt)}`,
+      `📍 Địa chỉ: ${show.address}, ${show.district}`,
+      "",
+      `Các bạn sau vui lòng vào web bấm nút "Xác nhận đi show" sớm giúp Admin nhé (${unconfirmed.length} bạn chưa Confirm):`,
+      ...unconfirmed.map((u, idx) => {
+        const name = u.profile?.fullName || u.user.zaloName || "Nhân sự";
+        const phone = u.profile?.contactPhone ? ` (${u.profile.contactPhone})` : "";
+        return `${idx + 1}. ${name}${phone}`;
+      }),
+      "",
+      `👉 Bấm xác nhận nhanh tại: ${origin}/staff/schedule`,
+    ];
+
+    await navigator.clipboard.writeText(lines.join("\n"));
+    setCopiedReminder(true);
+    toast.success("Đã copy tin nhắn nhắc Confirm gửi group Zalo.");
+    window.setTimeout(() => setCopiedReminder(false), 2500);
+  }
 
   const filtered = applicants.filter((a) => {
     if (genderFilter !== "ALL" && a.profile?.gender !== genderFilter) return false;
@@ -215,8 +298,53 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               <strong>Có chỗ trống — Chờ đôn Dự bị:</strong> Show đang giữ trạng thái đóng công khai để
-              ưu tiên hàng đợi Dự bị. Hãy mở tab <strong>Dự bị</strong> bên dưới để duyệt nhân sự lên!
+              ưu tiên hàng đợi Dự bị. Hãy đôn ứng viên bên dưới hoặc mở tab <strong>Dự bị</strong>!
             </span>
+          </div>
+        ) : null}
+
+        {waitlistSuggestions.length > 0 ? (
+          <div className="space-y-2.5 rounded-2xl border border-line-strong bg-accent-soft/45 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent">
+              <Sparkles className="h-3.5 w-3.5" />
+              Gợi ý đôn nhanh từ Dự bị (ưu tiên uy tín cao)
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {waitlistSuggestions.map((w) => {
+                const isBusy = isPending && busyRegId === w.registrationId;
+                return (
+                  <div
+                    key={w.registrationId}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-ink">
+                        {w.profile?.fullName || w.user.zaloName}
+                      </p>
+                      <p className="text-[11px] text-ink-secondary">
+                        {w.profile?.gender === "MALE" ? "Nam" : "Nữ"} · Size {w.profile?.aoDaiSize} ·
+                        Uy tín <strong>{w.profile?.reputationScore}</strong>
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      disabled={isBusy}
+                      onClick={() =>
+                        handleReview(
+                          w.registrationId,
+                          "APPROVED",
+                          w.user.status === "PENDING_APPROVAL",
+                        )
+                      }
+                    >
+                      {isBusy ? "..." : "Đôn ngay"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         ) : null}
 
@@ -319,6 +447,15 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
                             {isNewUnverified ? (
                               <Badge variant="danger">Nhân sự mới chờ xác minh</Badge>
                             ) : null}
+                            {item.profile?.identityReviewRequired ? (
+                              <Badge variant="warning">Cần xem lại định danh</Badge>
+                            ) : null}
+                            {item.profile && item.profile.noShowCount > 0 ? (
+                              <Badge variant="danger" className="gap-1">
+                                <AlertTriangle className="h-3 w-3" />
+                                Từng bỏ show ({item.profile.noShowCount} lần)
+                              </Badge>
+                            ) : null}
                           </div>
 
                           <p className="text-xs text-ink-secondary">
@@ -413,6 +550,51 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
                       </label>
                     ) : null}
 
+                    {/* 1-tap Attendance Controls (Admin-internal reputation scoring) */}
+                    {item.status === "APPROVED" || item.status === "NO_SHOW" ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
+                          Điểm danh nội bộ (Uy tín ẩn với nhân sự):
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(
+                            [
+                              { key: "ON_TIME", label: "Đúng giờ (+5)" },
+                              { key: "LATE", label: "Đi trễ (-5)" },
+                              { key: "NO_SHOW", label: "Bỏ show (-20)" },
+                            ] as const
+                          ).map((opt) => {
+                            const active = item.attendanceStatus === opt.key;
+                            return (
+                              <button
+                                key={opt.key}
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleMarkAttendance(
+                                    item.registrationId,
+                                    active ? "NONE" : opt.key,
+                                  )
+                                }
+                                className={cn(
+                                  "min-h-8 rounded-full px-3 text-[11px] font-semibold transition-colors disabled:opacity-50",
+                                  active
+                                    ? opt.key === "NO_SHOW"
+                                      ? "bg-danger text-white"
+                                      : opt.key === "LATE"
+                                        ? "bg-amber-600 text-white"
+                                        : "bg-emerald-600 text-white"
+                                    : "border border-line bg-surface text-ink hover:bg-accent-soft/60",
+                                )}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+
                     {/* Personal Photos (up to 4) */}
                     {item.profile && item.profile.photoCount > 0 ? (
                       <div className="flex flex-wrap gap-2 border-t border-line/60 pt-3">
@@ -445,6 +627,13 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
             })
           )}
         </div>
+
+        {/* Ao Dai Handoff Panel (Combined vs Split Male/Female + Return Proof Photo) */}
+        <AoDaiHandoffPanel
+          showId={show.id}
+          initialHandoff={show.aoDaiHandoff}
+          candidates={approvedCandidates}
+        />
       </div>
 
       {/* Right Sticky Column: Progress, Size Table & Quick Actions */}
@@ -462,6 +651,19 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
             <Copy className="h-4 w-4" />
             {copiedApproved ? "Đã copy danh sách Zalo!" : "Xuất danh sách đã duyệt"}
           </Button>
+          {summary.unconfirmedApprovedCount > 0 ? (
+            <Button
+              type="button"
+              className="w-full"
+              variant="secondary"
+              onClick={() => void handleCopyConfirmReminder()}
+            >
+              <BellRing className="h-4 w-4" />
+              {copiedReminder
+                ? "Đã copy tin nhắc Confirm!"
+                : `Nhắc Confirm Zalo (${summary.unconfirmedApprovedCount})`}
+            </Button>
+          ) : null}
           <Link
             href={`/admin/shows/${show.id}/edit`}
             className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-accent-soft/60"
