@@ -28,6 +28,7 @@ async function AdminShowDetailContent({ params }: { params: Promise<{ id: string
     isConfirmed: r.registration.isConfirmed,
     cancelReason: r.registration.cancelReason,
     createdAt: r.registration.createdAt.toISOString(),
+    conflicts: r.conflicts,
     user: {
       id: r.user.id,
       zaloName: r.user.zaloName,

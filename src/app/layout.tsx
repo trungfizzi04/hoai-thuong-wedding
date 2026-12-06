@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   title: "Hoài Thương Wedding — Quản lý Nhân sự Bưng Quả Đám Cưới",
   description:
     "Hệ thống đăng ký show bưng quả một chạm, minh bạch lịch trình, cát-xê và tự động tổng hợp đội hình Nam/Nữ & size áo dài.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Hoài Thương",
+  },
   openGraph: {
     title: "Hoài Thương Wedding — Đăng ký Show Bưng Quả Một Chạm",
     description:

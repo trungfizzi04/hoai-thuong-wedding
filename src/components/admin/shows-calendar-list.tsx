@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Clock,
   Copy,
+  CopyPlus,
   Edit3,
   ExternalLink,
   MapPin,
@@ -305,6 +306,14 @@ export function ShowsCalendarList({
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                               Sửa
+                            </Link>
+
+                            <Link
+                              href={`/admin/shows/new?duplicate=${show.id}`}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-accent-soft/60"
+                            >
+                              <CopyPlus className="h-3.5 w-3.5 text-accent" />
+                              Nhân bản
                             </Link>
 
                             <Link

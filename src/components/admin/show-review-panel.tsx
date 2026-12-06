@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  CopyPlus,
   Edit3,
   Shirt,
   Sparkles,
@@ -26,7 +27,7 @@ import { cn, formatVietnamDateTime, formatVnd } from "@/lib/utils";
 import { AO_DAI_SIZES } from "@/lib/validations/auth";
 import { markAttendanceAction } from "@/server/actions/admin-operations";
 import { reviewRegistrationAction } from "@/server/actions/admin-review";
-import type { SizeBreakdown } from "@/server/dal/show-detail";
+import type { ScheduleConflictItem, SizeBreakdown } from "@/server/dal/show-detail";
 import type { AttendanceStatus, ShowAoDaiHandoff } from "@/server/db/schema";
 
 export interface ShowApplicantItem {
@@ -36,6 +37,7 @@ export interface ShowApplicantItem {
   isConfirmed: boolean;
   cancelReason: string | null;
   createdAt: string;
+  conflicts: ScheduleConflictItem[];
   user: {
     id: string;
     zaloName: string | null;
@@ -456,6 +458,12 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
                                 Từng bỏ show ({item.profile.noShowCount} lần)
                               </Badge>
                             ) : null}
+                            {item.conflicts.length > 0 ? (
+                              <Badge variant="danger" className="gap-1">
+                                <AlertTriangle className="h-3 w-3" />
+                                Trùng/sát lịch (&lt; 90p)
+                              </Badge>
+                            ) : null}
                           </div>
 
                           <p className="text-xs text-ink-secondary">
@@ -477,6 +485,28 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
                             <p className="text-xs italic text-rose-700 dark:text-rose-300">
                               Lý do hủy: {item.cancelReason}
                             </p>
+                          ) : null}
+
+                          {item.conflicts.length > 0 ? (
+                            <div className="mt-1.5 space-y-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200">
+                              <p className="font-semibold">
+                                Cảnh báo: Ứng viên đã được duyệt show khác trùng/sát giờ (&lt; 90 phút):
+                              </p>
+                              {item.conflicts.map((c) => (
+                                <p key={c.showId} className="flex flex-wrap items-center gap-1.5">
+                                  <span>•</span>
+                                  <Link
+                                    href={`/admin/shows/${c.showId}`}
+                                    className="font-semibold underline underline-offset-2"
+                                  >
+                                    {c.title}
+                                  </Link>
+                                  <span className="tabular-nums opacity-85">
+                                    ({formatVietnamDateTime(c.gatherAt)})
+                                  </span>
+                                </p>
+                              ))}
+                            </div>
                           ) : null}
                         </div>
                       </div>
@@ -670,6 +700,13 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
           >
             <Edit3 className="h-3.5 w-3.5" />
             Sửa thông tin Show
+          </Link>
+          <Link
+            href={`/admin/shows/new?duplicate=${show.id}`}
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-paper px-3 text-xs font-semibold text-ink hover:bg-accent-soft/60"
+          >
+            <CopyPlus className="h-3.5 w-3.5 text-accent" />
+            Nhân bản Show này
           </Link>
         </div>
 

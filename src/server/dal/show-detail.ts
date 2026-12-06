@@ -1,7 +1,16 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, ne } from "drizzle-orm";
 import { AO_DAI_SIZES } from "@/lib/validations/auth";
 import { getDb } from "@/server/db";
 import { registrations, shows, staffProfiles, users } from "@/server/db/schema";
+
+const CONFLICT_BUFFER_MS = 90 * 60 * 1000; // 90 minutes buffer between shows
+
+export interface ScheduleConflictItem {
+  showId: string;
+  title: string;
+  gatherAt: string;
+  endAt: string;
+}
 
 export type SizeBreakdown = Record<(typeof AO_DAI_SIZES)[number], number>;
 
@@ -61,9 +70,54 @@ export async function getAdminShowDetail(showId: string) {
     }
   }
 
+  // Single batch query to detect overlapping or <90m tight-buffer APPROVED shows for all applicants
+  const applicantUserIds = rows.map((r) => r.user.id);
+  const conflictsByUser = new Map<string, ScheduleConflictItem[]>();
+
+  if (applicantUserIds.length > 0) {
+    const windowStart = new Date(show.gatherAt.getTime() - CONFLICT_BUFFER_MS);
+    const windowEnd = new Date(show.endAt.getTime() + CONFLICT_BUFFER_MS);
+
+    const conflictRows = await db
+      .select({
+        userId: registrations.userId,
+        showId: shows.id,
+        title: shows.title,
+        gatherAt: shows.gatherAt,
+        endAt: shows.endAt,
+      })
+      .from(registrations)
+      .innerJoin(shows, eq(registrations.showId, shows.id))
+      .where(
+        and(
+          inArray(registrations.userId, applicantUserIds),
+          eq(registrations.status, "APPROVED"),
+          ne(shows.id, show.id),
+          ne(shows.status, "CANCELLED"),
+          lt(shows.gatherAt, windowEnd),
+          gt(shows.endAt, windowStart),
+        ),
+      )
+      .orderBy(asc(shows.gatherAt));
+
+    for (const c of conflictRows) {
+      const list = conflictsByUser.get(c.userId) ?? [];
+      list.push({
+        showId: c.showId,
+        title: c.title,
+        gatherAt: c.gatherAt.toISOString(),
+        endAt: c.endAt.toISOString(),
+      });
+      conflictsByUser.set(c.userId, list);
+    }
+  }
+
   return {
     show,
-    applicants: rows,
+    applicants: rows.map((r) => ({
+      ...r,
+      conflicts: conflictsByUser.get(r.user.id) ?? [],
+    })),
     summary: {
       approvedMale,
       approvedFemale,
