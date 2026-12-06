@@ -9,8 +9,10 @@ import {
   Link2,
   Lock,
   RefreshCcw,
+  Search,
   Unlock,
   UserPlus,
+  X,
 } from "lucide-react";
 import { PhotoLightbox } from "@/components/staff/photo-lightbox";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +48,7 @@ export interface AdminStaffListItem {
     aoDaiSize: string;
     photoCount: number;
     reputationScore: number;
+    noShowCount?: number;
     identityReviewRequired?: boolean;
     identityReviewNote?: string | null;
   } | null;
@@ -73,6 +76,8 @@ export function StaffManager({
   const toast = useToast();
   const confirm = useConfirm();
   const [filter, setFilter] = useState<StaffStatusFilter>(initialFilter);
+  const [query, setQuery] = useState("");
+  const [showInviteForm, setShowInviteForm] = useState(false);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [inviteBox, setInviteBox] = useState<{ url: string; message: string } | null>(null);
@@ -80,12 +85,45 @@ export function StaffManager({
   const [lightbox, setLightbox] = useState<{ staffId: string; index: number; count: number } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const filtered =
-    filter === "ALL"
-      ? staffList
-      : filter === "REVIEW_NEEDED"
-        ? staffList.filter((item) => item.profile?.identityReviewRequired || item.suspendedPhoneMatch)
-        : staffList.filter((item) => item.status === filter);
+  const normalizeSearch = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/gi, "d")
+      .toLowerCase();
+
+  const statusCounts: Record<StaffStatusFilter, number> = {
+    ALL: staffList.length,
+    PENDING_APPROVAL: staffList.filter((i) => i.status === "PENDING_APPROVAL").length,
+    REVIEW_NEEDED: staffList.filter((i) => i.profile?.identityReviewRequired || i.suspendedPhoneMatch).length,
+    ACTIVE: staffList.filter((i) => i.status === "ACTIVE").length,
+    INVITED: staffList.filter((i) => i.status === "INVITED").length,
+    SUSPENDED: staffList.filter((i) => i.status === "SUSPENDED").length,
+  };
+
+  const normalizedQuery = normalizeSearch(query.trim());
+  const filtered = staffList.filter((item) => {
+    const matchesStatus =
+      filter === "ALL"
+        ? true
+        : filter === "REVIEW_NEEDED"
+          ? Boolean(item.profile?.identityReviewRequired || item.suspendedPhoneMatch)
+          : item.status === filter;
+    if (!matchesStatus) return false;
+    if (!normalizedQuery) return true;
+    const haystack = normalizeSearch(
+      [
+        item.profile?.fullName,
+        item.zaloName,
+        item.profile?.contactPhone,
+        item.loginPhone,
+        item.profile?.aoDaiSize ? `size ${item.profile.aoDaiSize}` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+    return haystack.includes(normalizedQuery);
+  });
 
   function handleCreateInvite(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -193,82 +231,130 @@ export function StaffManager({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Create Invited Staff Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <UserPlus className="h-4 w-4" />
-            Tạo nhân sự khung &amp; Sinh Link kích hoạt 1 lần (72h)
-          </CardTitle>
-          <CardDescription>
-            Nhập Tên + SĐT thật của nhân sự rồi gửi link mời vào tin nhắn Zalo cá nhân của bạn ấy
-            (chống giả mạo SĐT 0đ).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <form onSubmit={handleCreateInvite} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <Label htmlFor="inv-name">Họ và tên</Label>
-              <Input
-                id="inv-name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Nguyễn Minh Anh"
-                required
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="inv-phone">SĐT thật (Zalo)</Label>
-              <Input
-                id="inv-phone"
-                type="tel"
-                inputMode="numeric"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0901234567"
-                required
-              />
-            </div>
-            <div className="flex items-end">
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? "Đang tạo..." : "Tạo & Sinh Link mời"}
-              </Button>
-            </div>
-          </form>
-
-          {inviteBox ? (
-            <div className="space-y-2 rounded-xl border border-line-strong bg-sage-soft p-4 text-xs text-ink">
-              <p className="font-bold">Tin nhắn mời dán vào Zalo cá nhân:</p>
-              <pre className="whitespace-pre-wrap rounded-lg bg-surface p-3 font-sans text-xs text-ink">
-                {inviteBox.message}
-              </pre>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="primary"
-                  onClick={() => void copyText(inviteBox.message)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  {copied ? "Đã copy tin nhắn!" : "Copy tin nhắn mời"}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void copyText(inviteBox.url)}
-                >
-                  <Link2 className="h-3.5 w-3.5" />
-                  Chỉ copy link
-                </Button>
-              </div>
-            </div>
+    <div className="space-y-5">
+      {/* Top Action Bar: Search + Collapsible Invite Button */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-md">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-secondary" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tìm theo tên, SĐT hoặc size áo dài (VD: Size M)..."
+            className="h-11 w-full rounded-full border border-line bg-surface pr-9 pl-10 text-base text-ink placeholder:text-ink-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:text-sm"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Xóa tìm kiếm"
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-ink-secondary hover:text-ink"
+            >
+              <X className="h-4 w-4" />
+            </button>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Filter Tabs */}
+        <Button
+          type="button"
+          variant={showInviteForm ? "outline" : "primary"}
+          onClick={() => setShowInviteForm((v) => !v)}
+          className="shrink-0"
+        >
+          <UserPlus className="h-4 w-4" />
+          {showInviteForm ? "Đóng form mời" : "+ Mời Nhân Sự Mới (Link 72h)"}
+        </Button>
+      </div>
+
+      {/* Collapsible Create Invited Staff Card (also opens automatically when an invite link is generated) */}
+      {showInviteForm || inviteBox ? (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <UserPlus className="h-4 w-4 text-accent" />
+              Tạo nhân sự khung &amp; Sinh Link kích hoạt 1 lần (72h)
+            </CardTitle>
+            <CardDescription>
+              Nhập Tên + SĐT thật của nhân sự rồi gửi link mời vào tin nhắn Zalo cá nhân của bạn ấy
+              (chống giả mạo SĐT 0đ).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {showInviteForm ? (
+              <form onSubmit={handleCreateInvite} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label htmlFor="inv-name">Họ và tên</Label>
+                  <Input
+                    id="inv-name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nguyễn Minh Anh"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="inv-phone">SĐT thật (Zalo)</Label>
+                  <Input
+                    id="inv-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="0901234567"
+                    required
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button type="submit" className="w-full" disabled={isPending}>
+                    {isPending ? "Đang tạo..." : "Tạo & Sinh Link mời"}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+
+            {inviteBox ? (
+              <div className="space-y-2 rounded-2xl border border-line-strong bg-accent-soft/50 p-4 text-xs text-ink">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold">Tin nhắn mời / liên kết dán vào Zalo cá nhân:</p>
+                  <button
+                    type="button"
+                    onClick={() => setInviteBox(null)}
+                    className="text-ink-secondary hover:text-ink"
+                    aria-label="Đóng hộp link"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <pre className="whitespace-pre-wrap rounded-xl bg-surface p-3 font-sans text-xs text-ink">
+                  {inviteBox.message}
+                </pre>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => void copyText(inviteBox.message)}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {copied ? "Đã copy tin nhắn!" : "Copy tin nhắn mời"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void copyText(inviteBox.url)}
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    Chỉ copy link
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Filter Tabs with Live Counts */}
       <div className="flex flex-wrap gap-2">
         {STATUS_FILTERS.map((tab) => (
           <button
@@ -278,16 +364,17 @@ export function StaffManager({
             className={
               filter === tab.key
                 ? "rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-paper"
-                : "rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-sage-soft"
+                : "rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-accent-soft/60"
             }
           >
-            {tab.label}
+            {tab.label}{" "}
+            <span className="opacity-75 tabular-nums">({statusCounts[tab.key]})</span>
           </button>
         ))}
       </div>
 
-      {/* Staff List */}
-      <div className="space-y-3">
+      {/* Staff Grid (1 col Mobile/Tablet -> 2 cols Desktop) */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {filtered.length === 0 ? (
           <Card>
             <CardContent className="p-6 text-center text-sm text-ink-secondary">
@@ -339,6 +426,12 @@ export function StaffManager({
                           <Badge variant="danger" className="gap-1">
                             <AlertTriangle className="h-3 w-3" />
                             Trùng SĐT tài khoản bị khóa
+                          </Badge>
+                        ) : null}
+                        {staff.profile?.noShowCount && staff.profile.noShowCount > 0 ? (
+                          <Badge variant="danger" className="gap-1">
+                            <AlertTriangle className="h-3 w-3" />
+                            Từng bỏ show ({staff.profile.noShowCount})
                           </Badge>
                         ) : null}
                       </div>

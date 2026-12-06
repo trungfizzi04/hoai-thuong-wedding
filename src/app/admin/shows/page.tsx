@@ -44,6 +44,7 @@ async function AdminShowsContent({
     status: s.status,
     clientName: s.clientName,
     totalRevenue: s.totalRevenue,
+    aoDaiHandoff: s.aoDaiHandoff,
     counts: s.counts,
   }));
 

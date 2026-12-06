@@ -1,7 +1,91 @@
+import { Suspense } from "react";
+import { and, asc, eq, gte } from "drizzle-orm";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Heart, Sparkles } from "lucide-react";
+import { connection } from "next/server";
+import { ArrowRight, CalendarClock, CheckCircle2, Heart, MapPin, Sparkles } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Badge } from "@/components/ui/badge";
+import { formatVietnamDateTime, formatVnd } from "@/lib/utils";
+import { getDb } from "@/server/db";
+import { shows } from "@/server/db/schema";
+
+async function LiveOpenShowsPreview() {
+  await connection();
+  const db = getDb();
+  const openShows = await db
+    .select({
+      id: shows.id,
+      title: shows.title,
+      gatherAt: shows.gatherAt,
+      district: shows.district,
+      requiredMale: shows.requiredMale,
+      requiredFemale: shows.requiredFemale,
+      wagePerPerson: shows.wagePerPerson,
+    })
+    .from(shows)
+    .where(and(eq(shows.status, "OPEN"), gte(shows.endAt, new Date())))
+    .orderBy(asc(shows.gatherAt))
+    .limit(3);
+
+  if (openShows.length === 0) return null;
+
+  return (
+    <section className="mt-12 space-y-4 border-t border-line pt-10 md:mt-16 md:pt-12">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+            Lịch tuyển thực tế
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
+            Show Đang Mở Tuyển ({openShows.length})
+          </h2>
+        </div>
+        <Link
+          href="/staff"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+        >
+          Xem toàn bộ lịch show <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {openShows.map((show) => (
+          <Link
+            key={show.id}
+            href={`/shows/${show.id}`}
+            className="group flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(236,93,136,0.06)] transition-all hover:-translate-y-0.5 hover:border-line-strong dark:shadow-none"
+          >
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <Badge variant="sage">Đang mở</Badge>
+                <span className="text-sm font-extrabold tabular-nums text-accent">
+                  {formatVnd(show.wagePerPerson)}
+                </span>
+              </div>
+              <h3 className="font-display text-lg font-semibold leading-snug text-ink group-hover:text-accent">
+                {show.title}
+              </h3>
+              <div className="space-y-1 text-xs text-ink-secondary">
+                <p className="flex items-center gap-1.5">
+                  <CalendarClock className="h-3.5 w-3.5 shrink-0 text-accent" />
+                  <span className="tabular-nums">{formatVietnamDateTime(show.gatherAt)}</span>
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
+                  <span>{show.district}</span>
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent">
+              Xem chi tiết &amp; đăng ký <ArrowRight className="h-3.5 w-3.5" />
+            </p>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -97,6 +181,10 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <Suspense fallback={null}>
+          <LiveOpenShowsPreview />
+        </Suspense>
 
         <section className="mt-12 grid grid-cols-1 gap-4 border-t border-line pt-10 md:mt-16 md:grid-cols-3 md:gap-6 md:pt-12">
           <div className="rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(236,93,136,0.05)] dark:shadow-none">

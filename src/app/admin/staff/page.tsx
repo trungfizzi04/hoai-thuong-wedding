@@ -82,6 +82,7 @@ async function AdminStaffContent({
             aoDaiSize: profile.aoDaiSize,
             photoCount: profile.photoItems.length,
             reputationScore: profile.reputationScore,
+            noShowCount: profile.noShowCount,
             identityReviewRequired: profile.identityReviewRequired,
             identityReviewNote: profile.identityReviewNote,
           }

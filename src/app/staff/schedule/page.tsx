@@ -56,6 +56,7 @@ async function ScheduleContent() {
       cancelReason: r.cancelReason,
       canSelfCancel: r.canSelfCancel,
       lockedWithin24h: r.lockedWithin24h,
+      isUpcoming: r.isUpcoming,
       aoDaiTask,
       show: {
         id: r.show.id,

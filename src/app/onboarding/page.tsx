@@ -23,14 +23,20 @@ async function OnboardingContent() {
 
 export default function OnboardingPage() {
   return (
-    <div className="relative min-h-screen bg-paper px-4 py-8 sm:py-12">
+    <div className="bg-blush-canvas relative min-h-dvh px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:py-12">
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
       <div className="mx-auto w-full max-w-lg space-y-5">
         <div className="flex flex-col items-center text-center">
           <BrandMark className="mb-3 h-12 w-12 text-xl" />
-          <h1 className="font-display text-3xl font-semibold text-ink">Tạo hồ sơ nhân sự</h1>
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surface p-1 text-[11px] font-semibold">
+            <span className="rounded-full bg-ink px-3 py-1 text-paper">Bước 1: Thông tin</span>
+            <span className="rounded-full bg-accent-soft px-3 py-1 text-accent">
+              Bước 2: Ảnh cá nhân
+            </span>
+          </div>
+          <h1 className="font-display text-3xl font-semibold text-ink">Hoàn Tất Hồ Sơ 1 Lần</h1>
           <p className="mt-1 text-sm text-ink-secondary">
             Chỉ điền 1 lần duy nhất — từ lần sau bấm đăng ký show 1 chạm!
           </p>

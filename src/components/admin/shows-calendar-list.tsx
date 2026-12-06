@@ -10,15 +10,18 @@ import {
   Edit3,
   ExternalLink,
   MapPin,
+  Shirt,
   Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { normalizeAoDaiHandoff } from "@/lib/ao-dai-handoff";
 import { formatVietnamDateKey, formatVietnamDateTime, formatVnd } from "@/lib/utils";
 import { buildRecruitShareMessage } from "@/lib/validations/show";
 import { updateShowStatusAction } from "@/server/actions/admin-shows";
+import type { ShowAoDaiHandoff } from "@/server/db/schema";
 
 export interface AdminShowItem {
   id: string;
@@ -35,6 +38,7 @@ export interface AdminShowItem {
   status: "OPEN" | "FULL" | "CLOSED" | "COMPLETED" | "CANCELLED";
   clientName: string | null;
   totalRevenue: number | null;
+  aoDaiHandoff?: ShowAoDaiHandoff | null;
   counts: {
     approvedMale: number;
     approvedFemale: number;
@@ -126,8 +130,42 @@ export function ShowsCalendarList({
     });
   }
 
+  const openCount = shows.filter((s) => s.status === "OPEN").length;
+  const fullCount = shows.filter((s) => s.status === "FULL").length;
+  const totalMissingSlots = shows
+    .filter((s) => s.status === "OPEN")
+    .reduce(
+      (acc, s) =>
+        acc +
+        Math.max(0, s.requiredMale - s.counts.approvedMale) +
+        Math.max(0, s.requiredFemale - s.counts.approvedFemale),
+      0,
+    );
+
   return (
     <div className="space-y-5">
+      {/* 3 Compact KPI Summary Chips */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-[0_6px_18px_rgba(236,93,136,0.05)] dark:shadow-none">
+          <p className="text-[11px] font-medium text-ink-secondary">Đang mở tuyển</p>
+          <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-ink">
+            {openCount}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-[0_6px_18px_rgba(236,93,136,0.05)] dark:shadow-none">
+          <p className="text-[11px] font-medium text-ink-secondary">Đã đủ người</p>
+          <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-ink">
+            {fullCount}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-line-strong bg-accent-soft/50 p-3.5">
+          <p className="text-[11px] font-medium text-accent">Suất còn thiếu</p>
+          <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-accent">
+            {totalMissingSlots}
+          </p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -174,14 +212,27 @@ export function ShowsCalendarList({
               <div className="space-y-3">
                 {dayShows.map((show) => {
                   const statusMeta = STATUS_BADGE[show.status];
+                  const totalReq = show.requiredMale + show.requiredFemale;
+                  const totalApp = show.counts.approvedMale + show.counts.approvedFemale;
+                  const fillPct =
+                    totalReq > 0 ? Math.min(100, Math.round((totalApp / totalReq) * 100)) : 0;
+                  const h = normalizeAoDaiHandoff(show.aoDaiHandoff);
+                  const aoDaiLabel =
+                    h.mode === "COMBINED"
+                      ? h.combined.status === "RETURNED"
+                        ? "Áo dài: Đã trả đủ"
+                        : h.combined.status === "PICKED_UP"
+                          ? "Áo dài: Đã lấy"
+                          : "Áo dài: Chưa lấy"
+                      : `${[h.male, h.female].filter((x) => x.status === "RETURNED").length}/2 đầu mối đã trả`;
                   return (
-                    <Card key={show.id}>
+                    <Card key={show.id} className="transition-colors hover:border-line-strong">
                       <CardContent className="space-y-4 p-5">
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                          <div className="space-y-1.5">
+                          <div className="min-w-0 flex-1 space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-base font-bold text-ink">
-                                <Link href={`/admin/shows/${show.id}`} className="hover:underline">
+                              <h3 className="font-display text-lg font-semibold text-ink">
+                                <Link href={`/admin/shows/${show.id}`} className="hover:text-accent">
                                   {show.title}
                                 </Link>
                               </h3>
@@ -191,34 +242,48 @@ export function ShowsCalendarList({
                                   {show.counts.pendingCount} chờ duyệt
                                 </Badge>
                               ) : null}
+                              <Badge variant="neutral" className="gap-1">
+                                <Shirt className="h-3 w-3 text-accent" />
+                                {aoDaiLabel}
+                              </Badge>
                             </div>
                             <p className="flex items-center gap-1.5 text-xs text-ink-secondary">
-                              <Clock className="h-3.5 w-3.5 shrink-0" />
-                              Có mặt: <strong>{formatVietnamDateTime(show.gatherAt)}</strong>
+                              <Clock className="h-3.5 w-3.5 shrink-0 text-accent" />
+                              Có mặt: <strong className="tabular-nums text-ink">{formatVietnamDateTime(show.gatherAt)}</strong>
                             </p>
                             <p className="flex items-center gap-1.5 text-xs text-ink-secondary">
-                              <MapPin className="h-3.5 w-3.5 shrink-0" />
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
                               {show.address}, {show.district}
                             </p>
-                            <p className="flex flex-wrap items-center gap-3 text-xs text-ink">
-                              <span className="inline-flex items-center gap-1 font-semibold">
-                                <Users className="h-3.5 w-3.5" />
+                            <div className="flex flex-wrap items-center gap-3 text-xs text-ink">
+                              <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
+                                <Users className="h-3.5 w-3.5 text-accent" />
                                 Nam: {show.counts.approvedMale}/{show.requiredMale} · Nữ:{" "}
                                 {show.counts.approvedFemale}/{show.requiredFemale}
                               </span>
-                              <span>
-                                Cát-xê: <strong>{formatVnd(show.wagePerPerson)}</strong>
+                              <span className="font-bold tabular-nums text-accent">
+                                {formatVnd(show.wagePerPerson)}/người
                               </span>
                               {show.clientName ? (
                                 <span className="text-ink-secondary">Khách: {show.clientName}</span>
                               ) : null}
-                            </p>
+                            </div>
+
+                            {/* Slot Progress Bar */}
+                            <div className="max-w-md space-y-1 pt-0.5">
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent-soft">
+                                <div
+                                  className="h-full rounded-full bg-accent transition-all"
+                                  style={{ width: `${fillPct}%` }}
+                                />
+                              </div>
+                            </div>
                           </div>
 
                           <div className="flex flex-wrap gap-2">
                             <Link
                               href={`/admin/shows/${show.id}`}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sage px-3 text-xs font-semibold text-ink hover:bg-sage-muted"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-semibold text-paper transition-opacity hover:opacity-90"
                             >
                               <Users className="h-3.5 w-3.5" />
                               Duyệt ứng viên
@@ -236,7 +301,7 @@ export function ShowsCalendarList({
 
                             <Link
                               href={`/admin/shows/${show.id}/edit`}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-sage-soft"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-accent-soft/60"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                               Sửa
@@ -245,7 +310,7 @@ export function ShowsCalendarList({
                             <Link
                               href={`/shows/${show.id}`}
                               target="_blank"
-                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-line bg-paper px-3 text-xs font-medium text-ink-secondary hover:bg-sage-soft"
+                              className="inline-flex h-9 items-center gap-1 rounded-full border border-line bg-paper px-3.5 text-xs font-medium text-ink-secondary hover:bg-accent-soft/60"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                               Link công khai

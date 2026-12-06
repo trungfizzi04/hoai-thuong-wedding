@@ -23,6 +23,7 @@ export interface StaffScheduleItem {
   cancelReason: string | null;
   canSelfCancel: boolean;
   lockedWithin24h: boolean;
+  isUpcoming: boolean;
   aoDaiTask: StaffAoDaiTask | null;
   show: {
     id: string;
@@ -53,7 +54,18 @@ export function StaffMySchedule({ items }: { items: StaffScheduleItem[] }) {
   const toast = useToast();
   const confirmDialog = useConfirm();
   const [busyShowId, setBusyShowId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"UPCOMING" | "HISTORY">("UPCOMING");
   const [isPending, startTransition] = useTransition();
+
+  const upcomingItems = items.filter((i) => i.isUpcoming);
+  const historyItems = items.filter((i) => !i.isUpcoming);
+  const displayedItems = tab === "UPCOMING" ? upcomingItems : historyItems;
+
+  const approvedUpcoming = upcomingItems.filter((i) => i.registrationStatus === "APPROVED");
+  const estimatedUpcomingWage = approvedUpcoming.reduce(
+    (sum, i) => sum + i.show.wagePerPerson,
+    0,
+  );
 
   function handleConfirm(showId: string) {
     setBusyShowId(showId);
@@ -96,11 +108,61 @@ export function StaffMySchedule({ items }: { items: StaffScheduleItem[] }) {
 
   return (
     <div className="space-y-4">
+      {/* Top Summary Card (Matches Stitch Concept AB #9 — NO reputation shown) */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(236,93,136,0.06)] dark:shadow-none">
+          <p className="text-[11px] font-medium text-ink-secondary">Show đã duyệt sắp đi</p>
+          <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-ink">
+            {approvedUpcoming.length}{" "}
+            <span className="font-sans text-xs font-medium text-ink-secondary">show</span>
+          </p>
+        </div>
+        <div className="rounded-2xl border border-line-strong bg-accent-soft/50 p-4">
+          <p className="text-[11px] font-medium text-accent">Thu nhập dự kiến</p>
+          <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-accent">
+            {formatVnd(estimatedUpcomingWage)}
+          </p>
+        </div>
+      </div>
 
-      {items.length === 0 ? (
+      {/* Segmented Tabs: Sắp tới / Lịch sử */}
+      {items.length > 0 ? (
+        <div className="inline-flex rounded-full border border-line bg-surface p-1">
+          <button
+            type="button"
+            onClick={() => setTab("UPCOMING")}
+            className={
+              tab === "UPCOMING"
+                ? "rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-paper"
+                : "rounded-full px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
+            }
+          >
+            Sắp tới ({upcomingItems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("HISTORY")}
+            className={
+              tab === "HISTORY"
+                ? "rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-paper"
+                : "rounded-full px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:text-ink"
+            }
+          >
+            Lịch sử ({historyItems.length})
+          </button>
+        </div>
+      ) : null}
+
+      {displayedItems.length === 0 ? (
         <Card>
           <CardContent className="space-y-3 p-8 text-center text-sm text-ink-secondary">
-            <p>Bạn chưa đăng ký show nào.</p>
+            <p>
+              {items.length === 0
+                ? "Bạn chưa đăng ký show nào."
+                : tab === "UPCOMING"
+                  ? "Hiện chưa có show nào sắp diễn ra."
+                  : "Chưa có show nào trong mục lịch sử."}
+            </p>
             <Link
               href="/staff"
               className="inline-flex h-10 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-white shadow-[0_6px_16px_rgba(236,93,136,0.22)] transition-colors hover:bg-accent-hover dark:shadow-none"
@@ -111,7 +173,7 @@ export function StaffMySchedule({ items }: { items: StaffScheduleItem[] }) {
         </Card>
       ) : (
         <div className="space-y-3.5">
-          {items.map((item) => {
+          {displayedItems.map((item) => {
             const meta = REG_STATUS_META[item.registrationStatus];
             const isBusy = isPending && busyShowId === item.show.id;
             return (

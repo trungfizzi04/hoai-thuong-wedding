@@ -170,11 +170,16 @@ export async function getStaffMySchedule(userId: string) {
     const isPendingOrWaitlist =
       r.registrationStatus === "PENDING" || r.registrationStatus === "WAITLIST";
     const isApproved = r.registrationStatus === "APPROVED";
+    const isTerminal =
+      r.registrationStatus === "CANCELLED" ||
+      r.registrationStatus === "REJECTED" ||
+      r.registrationStatus === "NO_SHOW";
 
     return {
       ...r,
       canSelfCancel: isPendingOrWaitlist || (isApproved && hoursUntil >= 24),
       lockedWithin24h: isApproved && hoursUntil < 24 && hoursUntil > -4,
+      isUpcoming: !isTerminal && hoursUntil >= -6,
     };
   });
 }
