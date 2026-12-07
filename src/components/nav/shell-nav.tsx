@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   CalendarCheck2,
   CalendarDays,
   LayoutDashboard,
@@ -25,6 +26,7 @@ const ITEMS: Record<"admin" | "staff", NavItem[]> = {
     { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true },
     { href: "/admin/shows", label: "Lịch Show", icon: CalendarDays },
     { href: "/admin/staff", label: "Nhân sự", icon: Users },
+    { href: "/admin/reports", label: "Báo cáo", icon: BarChart3 },
   ],
   staff: [
     { href: "/staff", label: "Show mở", icon: CalendarDays, exact: true },
@@ -58,7 +60,7 @@ function ShellNavView({
         aria-label="Điều hướng chính"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-3">
+        <div className={cn("mx-auto grid max-w-md", variant === "admin" ? "grid-cols-4" : "grid-cols-3")}>
           {items.map((item) => {
             const active = isActive(item);
             const Icon = item.icon;

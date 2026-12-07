@@ -11,6 +11,8 @@ import {
   Copy,
   CopyPlus,
   Edit3,
+  FileText,
+  Printer,
   Shirt,
   Sparkles,
   UserCheck,
@@ -26,6 +28,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn, formatVietnamDateTime, formatVnd } from "@/lib/utils";
 import { AO_DAI_SIZES } from "@/lib/validations/auth";
 import { markAttendanceAction } from "@/server/actions/admin-operations";
+import { generateShowContractAction } from "@/server/actions/admin-reports";
 import { reviewRegistrationAction } from "@/server/actions/admin-review";
 import type { ScheduleConflictItem, SizeBreakdown } from "@/server/dal/show-detail";
 import type { AttendanceStatus, ShowAoDaiHandoff } from "@/server/db/schema";
@@ -114,6 +117,25 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
   const [verifiedMap, setVerifiedMap] = useState<Record<string, boolean>>({});
   const [copiedApproved, setCopiedApproved] = useState(false);
   const [copiedReminder, setCopiedReminder] = useState(false);
+  const [contractLinks, setContractLinks] = useState<{ docUrl?: string; pdfUrl?: string } | null>(
+    null,
+  );
+  const [generatingContract, setGeneratingContract] = useState(false);
+
+  async function handleGenerateContract() {
+    setGeneratingContract(true);
+    try {
+      const res = await generateShowContractAction(show.id);
+      if (!res.ok) {
+        toast.error(res.error || "Không tạo được hợp đồng Google Docs.");
+        return;
+      }
+      setContractLinks({ docUrl: res.docUrl, pdfUrl: res.pdfUrl });
+      toast.success(res.message || "Đã tạo hợp đồng Google Docs thành công!");
+    } finally {
+      setGeneratingContract(false);
+    }
+  }
   const [lightbox, setLightbox] = useState<{ staffId: string; index: number; count: number } | null>(
     null,
   );
@@ -708,6 +730,51 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
             <CopyPlus className="h-3.5 w-3.5 text-accent" />
             Nhân bản Show này
           </Link>
+
+          <div className="space-y-2 border-t border-line pt-2.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-full"
+              disabled={generatingContract}
+              onClick={() => void handleGenerateContract()}
+            >
+              <FileText className="h-3.5 w-3.5 text-accent" />
+              {generatingContract ? "Đang tạo Google Docs..." : "Tạo Hợp Đồng (Google Docs)"}
+            </Button>
+            <a
+              href={`/api/admin/shows/${show.id}/contract-preview`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink-secondary hover:bg-accent-soft/60 hover:text-ink"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Xem &amp; In Hợp Đồng (PDF)
+            </a>
+            {contractLinks?.docUrl ? (
+              <div className="flex flex-wrap gap-2 rounded-xl bg-accent-soft/60 p-2.5 text-xs">
+                <a
+                  href={contractLinks.docUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-accent underline"
+                >
+                  Mở Google Docs →
+                </a>
+                {contractLinks.pdfUrl ? (
+                  <a
+                    href={contractLinks.pdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-ink underline"
+                  >
+                    Tải PDF
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(236,93,136,0.06)] dark:shadow-none">
