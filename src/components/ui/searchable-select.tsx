@@ -106,7 +106,7 @@ export function SearchableSelect({
                 }
               }}
               placeholder={searchPlaceholder}
-              className="h-10 w-full rounded-lg border border-line bg-paper pr-3 pl-9 text-sm text-ink placeholder:text-ink-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong"
+              className="h-10 w-full rounded-lg border border-line bg-paper pr-3 pl-9 text-base text-ink placeholder:text-ink-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 md:text-sm"
             />
           </div>
           <ul role="listbox" className="max-h-60 overflow-y-auto">

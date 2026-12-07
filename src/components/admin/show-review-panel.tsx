@@ -153,6 +153,9 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
       return false;
     })
     .sort((a, b) => {
+      const aConflict = a.conflicts.length > 0 ? 1 : 0;
+      const bConflict = b.conflicts.length > 0 ? 1 : 0;
+      if (aConflict !== bConflict) return aConflict - bConflict;
       const aNoShow = a.profile?.noShowCount ?? 0;
       const bNoShow = b.profile?.noShowCount ?? 0;
       if (aNoShow !== bNoShow) return aNoShow - bNoShow;
@@ -349,6 +352,11 @@ export function ShowReviewPanel({ show, summary, applicants }: ShowReviewPanelPr
                         {w.profile?.gender === "MALE" ? "Nam" : "Nữ"} · Size {w.profile?.aoDaiSize} ·
                         Uy tín <strong>{w.profile?.reputationScore}</strong>
                       </p>
+                      {w.conflicts.length > 0 ? (
+                        <p className="mt-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                          ⚠ Trùng/sát lịch (&lt; 90p)
+                        </p>
+                      ) : null}
                     </div>
                     <Button
                       type="button"
