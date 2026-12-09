@@ -1,7 +1,7 @@
 # DESIGN.md — Hoài Thương Wedding (Mix A × B: Kreva Clean × Blush Gradient)
 
 ## 1. Brand & Aesthetic
-- **Product**: Hoài Thương Wedding — Nền tảng quản lý & đăng ký nhân sự bưng quả (Tray-Bearer) tại TP. Hồ Chí Minh.
+- **Product**: Hoài Thương Wedding — Nền tảng quản lý & đăng ký nhân sự bưng quả (Tray-Bearer) tại **Đà Nẵng**.
 - **Style**: **Concept Mix A × B** — Kết hợp **bố cục tối giản, trực quan của Kreva Clean** (Header 3 phần, lưới 4×2 ô lọc nhanh, card ngang có khối ngày-giờ nổi bật, chấm active dưới bottom nav) với **bảng màu chuyển sắc Blush Gradient** (hồng phấn chuyển kem ấm, điểm nhấn hồng `#EC5D88`, và trạng thái Active tương phản cao đen `#111111` chữ trắng).
 
 ## 2. Color Tokens (`src/app/globals.css`)
@@ -18,6 +18,13 @@
 | `--accent-hover` | `#D94B77` | `#E55B84` | Primary CTA hover |
 | `--accent-soft` | `#FCE7EE` | `#311D25` | Soft pink badges, date thumbnails, icon tints |
 | `--danger` | `#D94862` | `#E05A72` | Destructive actions & errors |
+
+### Semantic Financial & Chart Palette (Reports & Analytics)
+| Semantic Role | Color Hex | Usage |
+|---|---|---|
+| **Profit / Positive / Completed** | `#10B981` (Emerald-500) | Lợi nhuận ước tính, biên lợi nhuận %, tiến độ đã trả cát-xê, show hoàn thành |
+| **Expense / Payroll / Pending** | `#F59E0B` (Amber-500) | Chi phí cát-xê, cát-xê chưa thanh toán, show đang tuyển |
+| **Revenue / Brand Accent** | `#EC5D88` (Brand Blush) | Tổng doanh thu, cột doanh thu theo tháng/quận, show đủ đội hình |
 
 ## 3. Typography (`src/app/layout.tsx`)
 - **Display (`font-display`)**: `Bricolage Grotesque` (500 / 600 / 700, Vietnamese subset, `letter-spacing: -0.02em`) — headings use `font-semibold` (600) to avoid faux-bold diacritic distortion.

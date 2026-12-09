@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Hoài Thương Wedding — Quản lý Bưng Quả",
     short_name: "Hoài Thương",
     description:
-      "Hệ thống đăng ký show bưng quả 1 chạm và điều phối đội hình Nam/Nữ tại TP. Hồ Chí Minh.",
+      "Hệ thống đăng ký show bưng quả 1 chạm và điều phối đội hình Nam/Nữ tại Đà Nẵng.",
     start_url: "/staff",
     scope: "/",
     display: "standalone",

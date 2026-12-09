@@ -198,7 +198,7 @@ async function AdminOverviewContent() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
-            Hoài Thương Wedding · TP. Hồ Chí Minh
+            Hoài Thương Wedding · Đà Nẵng
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
             Xin chào, {auth.user.zaloName || "Admin"}

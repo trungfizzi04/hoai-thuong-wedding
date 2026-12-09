@@ -81,11 +81,11 @@ export async function GET(
     <div>Độc lập - Tự do - Hạnh phúc</div>
     <div>——————</div>
     <h1>HỢP ĐỒNG DỊCH VỤ ĐỘI NGŨ BƯNG QUẢ CƯỚI HỎI</h1>
-    <div>Số: HTW-${escapeHtml(show.id.slice(0, 8).toUpperCase())} · TP. Hồ Chí Minh, ngày ${escapeHtml(today)}</div>
+    <div>Số: HTW-${escapeHtml(show.id.slice(0, 8).toUpperCase())} · Đà Nẵng, ngày ${escapeHtml(today)}</div>
   </div>
 
   <p><strong>BÊN A (KHÁCH HÀNG):</strong> ${escapeHtml(show.clientName || "................................................")} · SĐT: ${escapeHtml(show.clientPhone || "........................")}</p>
-  <p><strong>BÊN B (ĐƠN VỊ CUNG CẤP):</strong> <strong>HOÀI THƯƠNG WEDDING</strong> — Dịch vụ Đội ngũ Bưng Quả Chuyên Nghiệp TP. Hồ Chí Minh.</p>
+  <p><strong>BÊN B (ĐƠN VỊ CUNG CẤP):</strong> <strong>HOÀI THƯƠNG WEDDING</strong> — Dịch vụ Đội ngũ Bưng Quả Chuyên Nghiệp Đà Nẵng.</p>
 
   <div class="box">
     <strong>ĐIỀU 1: NỘI DUNG &amp; LỊCH TRÌNH THỰC HIỆN</strong>

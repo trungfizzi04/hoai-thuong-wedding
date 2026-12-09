@@ -148,7 +148,7 @@ export function LocationPicker({
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="VD: Phường Bến Nghé, Thành phố Hồ Chí Minh"
+          placeholder="VD: Phường Hải Châu I, Quận Hải Châu, Đà Nẵng"
         />
       ) : (
         <div className={cn("grid gap-3", mode === "v1" ? "sm:grid-cols-3" : "sm:grid-cols-2")}>

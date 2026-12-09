@@ -99,7 +99,7 @@ export default function HomePage() {
                 Hoài Thương Wedding
               </p>
               <p className="mt-1 hidden text-[11px] uppercase tracking-widest text-ink-secondary sm:block">
-                Đội ngũ bưng quả · TP. Hồ Chí Minh
+                Đội ngũ bưng quả · Đà Nẵng
               </p>
             </div>
           </Link>
@@ -140,7 +140,7 @@ export default function HomePage() {
           <div className="order-2 space-y-5 text-center lg:order-1 lg:space-y-6 lg:text-left">
             <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-secondary shadow-xs">
               <span className="h-2 w-2 rounded-full bg-accent" />
-              TP. Hồ Chí Minh · Nhận show 1 chạm
+              Đà Nẵng · Nhận show 1 chạm
             </div>
 
             <h1 className="font-display text-3xl font-semibold leading-[1.12] text-ink sm:text-5xl lg:text-6xl">

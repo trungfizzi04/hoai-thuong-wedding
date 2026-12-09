@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowDownRight,
+  ArrowUpRight,
   Award,
   CalendarDays,
   Download,
@@ -13,6 +15,10 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { DistrictBarChart } from "@/components/admin/reports/district-bar-chart";
+import { OperationsHealthCard } from "@/components/admin/reports/operations-health-card";
+import { ProfitDonutChart } from "@/components/admin/reports/profit-donut-chart";
+import { RevenueTrendChart } from "@/components/admin/reports/revenue-trend-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,6 +42,63 @@ const MONTHS = [
   { value: 11, label: "Tháng 11" },
   { value: 12, label: "Tháng 12" },
 ];
+
+const SHOW_STATUS_BADGE: Record<
+  string,
+  { label: string; variant: "sage" | "blush" | "warning" | "neutral" | "danger" }
+> = {
+  COMPLETED: { label: "Hoàn thành", variant: "sage" },
+  FULL: { label: "Đủ đội hình", variant: "blush" },
+  OPEN: { label: "Đang tuyển", variant: "warning" },
+  CLOSED: { label: "Đã đóng", variant: "neutral" },
+  CANCELLED: { label: "Đã hủy", variant: "danger" },
+};
+
+function DeltaPill({
+  current,
+  previous,
+  previousLabel,
+  invertColor = false,
+}: {
+  current: number;
+  previous: number;
+  previousLabel: string;
+  invertColor?: boolean;
+}) {
+  if (previous === 0 && current === 0) {
+    return (
+      <span className="text-[11px] text-ink-secondary">Không đổi so với {previousLabel}</span>
+    );
+  }
+  if (previous === 0 && current > 0) {
+    return (
+      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <ArrowUpRight className="h-3 w-3" />
+        Mới so với {previousLabel}
+      </span>
+    );
+  }
+
+  const rawPct = ((current - previous) / Math.abs(previous)) * 100;
+  const rounded = Math.round(rawPct * 10) / 10;
+  const isUp = rounded >= 0;
+  const isPositiveOutcome = invertColor ? !isUp : isUp;
+
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+        isPositiveOutcome
+          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+          : "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+      }`}
+      title={`So với ${previousLabel}`}
+    >
+      {isUp ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+      {isUp ? "+" : ""}
+      {rounded}% <span className="font-normal opacity-80">vs {previousLabel}</span>
+    </span>
+  );
+}
 
 export function ReportsDashboard({
   report,
@@ -73,6 +136,7 @@ export function ReportsDashboard({
   }
 
   const exportUrl = `/api/admin/reports/export?year=${report.year}&month=${report.month}`;
+  const maxStaffEarned = Math.max(1, ...report.topStaff.map((s) => s.totalEarned));
 
   return (
     <div className="space-y-6">
@@ -153,7 +217,7 @@ export function ReportsDashboard({
         </div>
       ) : null}
 
-      {/* 4 Financial KPIs */}
+      {/* Tier 1: 4 Executive Financial KPIs with Period Comparison */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
@@ -162,11 +226,20 @@ export function ReportsDashboard({
             </CardDescription>
             <CardTitle className="text-3xl tabular-nums">{report.summary.totalShows}</CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Lượt nhân sự đã duyệt:{" "}
-            <strong className="tabular-nums text-ink">
-              {report.summary.totalApprovedAssignments}
-            </strong>
+          <CardContent className="space-y-1.5 text-xs text-ink-secondary">
+            <div>
+              <DeltaPill
+                current={report.summary.totalShows}
+                previous={report.previousPeriod.totalShows}
+                previousLabel={report.previousPeriod.label}
+              />
+            </div>
+            <p>
+              Lượt nhân sự đã duyệt:{" "}
+              <strong className="tabular-nums text-ink">
+                {report.summary.totalApprovedAssignments}
+              </strong>
+            </p>
           </CardContent>
         </Card>
 
@@ -179,48 +252,105 @@ export function ReportsDashboard({
               {formatVnd(report.summary.totalRevenue)}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Tổng thu khách hàng (chưa tính show hủy)
+          <CardContent className="space-y-1.5 text-xs text-ink-secondary">
+            <div>
+              <DeltaPill
+                current={report.summary.totalRevenue}
+                previous={report.previousPeriod.totalRevenue}
+                previousLabel={report.previousPeriod.label}
+              />
+            </div>
+            <p>Tổng thu khách hàng (chưa tính show hủy)</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-amber-200/80 bg-amber-50/40 dark:border-amber-500/25 dark:bg-amber-500/5">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-accent" /> Tổng Chi Cát-xê
+            <CardDescription className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
+              <Users className="h-4 w-4" /> Tổng Chi Cát-xê
             </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {formatVnd(
-                report.summary.totalActualPayroll > 0
-                  ? report.summary.totalActualPayroll
-                  : report.summary.totalPlannedPayroll,
-              )}
+            <CardTitle className="text-2xl tabular-nums text-amber-700 dark:text-amber-300">
+              {formatVnd(report.summary.effectivePayroll)}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Dự toán theo slot:{" "}
-            <strong className="tabular-nums text-ink">
-              {formatVnd(report.summary.totalPlannedPayroll)}
-            </strong>
+          <CardContent className="space-y-1.5 text-xs text-ink-secondary">
+            <div>
+              <DeltaPill
+                current={report.summary.effectivePayroll}
+                previous={report.previousPeriod.totalPayroll}
+                previousLabel={report.previousPeriod.label}
+                invertColor
+              />
+            </div>
+            <p>
+              Dự toán theo slot:{" "}
+              <strong className="tabular-nums text-ink">
+                {formatVnd(report.summary.totalPlannedPayroll)}
+              </strong>
+            </p>
           </CardContent>
         </Card>
 
-        <Card className="border-line-strong bg-accent-soft/50">
+        <Card className="border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-500/10">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5 font-medium text-accent">
-              <TrendingUp className="h-4 w-4" /> Lợi Nhuận Ước Tính
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums text-accent">
+            <div className="flex items-center justify-between gap-2">
+              <CardDescription className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                <TrendingUp className="h-4 w-4" /> Lợi Nhuận Ước Tính
+              </CardDescription>
+              <Badge variant={report.summary.profitMarginPercent >= 0 ? "sage" : "danger"}>
+                {report.summary.profitMarginPercent.toFixed(1)}%
+              </Badge>
+            </div>
+            <CardTitle
+              className={`text-2xl tabular-nums ${
+                report.summary.estimatedProfit >= 0
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
               {formatVnd(report.summary.estimatedProfit)}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Doanh thu trừ chi phí cát-xê đội hình
+          <CardContent className="space-y-1.5 text-xs text-ink-secondary">
+            <div>
+              <DeltaPill
+                current={report.summary.estimatedProfit}
+                previous={report.previousPeriod.estimatedProfit}
+                previousLabel={report.previousPeriod.label}
+              />
+            </div>
+            <p>Doanh thu trừ chi phí cát-xê đội hình</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* 2-Column Details: Left Shows Ledger + Right Top Staff */}
+      {/* Tier 2A: Revenue/Payroll/Profit Trend (8 cols) + Profit/Status Donut (4 cols) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <RevenueTrendChart data={report.trend} month={report.month} year={report.year} />
+        </div>
+        <div className="lg:col-span-4">
+          <ProfitDonutChart
+            totalRevenue={report.summary.totalRevenue}
+            effectivePayroll={report.summary.effectivePayroll}
+            estimatedProfit={report.summary.estimatedProfit}
+            profitMarginPercent={report.summary.profitMarginPercent}
+            statusBreakdown={report.statusBreakdown}
+          />
+        </div>
+      </div>
+
+      {/* Tier 2B: District Horizontal Bar (6 cols) + Operations Health (6 cols) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <DistrictBarChart data={report.districtBreakdown} />
+        </div>
+        <div className="lg:col-span-6">
+          <OperationsHealthCard summary={report.summary} />
+        </div>
+      </div>
+
+      {/* Tier 3: 2-Column Details: Left Shows Ledger + Right Top Staff */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
         <Card>
           <CardHeader className="pb-3">
@@ -236,7 +366,7 @@ export function ReportsDashboard({
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-xs">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-line text-ink-secondary">
                       <th className="py-2.5 pr-3 font-semibold">Show &amp; Thời gian</th>
@@ -247,35 +377,68 @@ export function ReportsDashboard({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/60">
-                    {report.shows.map((s) => (
-                      <tr key={s.id} className="hover:bg-paper/70">
-                        <td className="py-3 pr-3">
-                          <Link
-                            href={`/admin/shows/${s.id}`}
-                            className="font-semibold text-ink hover:text-accent"
+                    {report.shows.map((s) => {
+                      const reqTotal = s.requiredMale + s.requiredFemale;
+                      const appTotal = s.approvedMale + s.approvedFemale;
+                      const fillPct =
+                        reqTotal > 0 ? Math.min(100, Math.round((appTotal / reqTotal) * 100)) : 0;
+                      const statusInfo = SHOW_STATUS_BADGE[s.status] ?? {
+                        label: s.status,
+                        variant: "neutral" as const,
+                      };
+
+                      return (
+                        <tr key={s.id} className="hover:bg-paper/70">
+                          <td className="py-3 pr-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Link
+                                href={`/admin/shows/${s.id}`}
+                                className="font-semibold text-ink hover:text-accent"
+                              >
+                                {s.title}
+                              </Link>
+                              <Badge variant={statusInfo.variant} className="px-2 py-0 text-[10px]">
+                                {statusInfo.label}
+                              </Badge>
+                            </div>
+                            <p className="mt-0.5 text-[11px] tabular-nums text-ink-secondary">
+                              {formatVietnamDateTime(s.gatherAt)} · {s.district}
+                            </p>
+                          </td>
+                          <td className="px-2 py-3 tabular-nums text-ink-secondary">
+                            <div className="w-24">
+                              <span>
+                                Nam {s.approvedMale}/{s.requiredMale} · Nữ {s.approvedFemale}/
+                                {s.requiredFemale}
+                              </span>
+                              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-line">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    fillPct >= 100 ? "bg-emerald-500" : "bg-accent"
+                                  }`}
+                                  style={{ width: `${fillPct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-2 py-3 text-right font-semibold tabular-nums text-ink">
+                            {s.totalRevenue !== null ? formatVnd(s.totalRevenue) : "—"}
+                          </td>
+                          <td className="px-2 py-3 text-right font-medium tabular-nums text-amber-700 dark:text-amber-400">
+                            {formatVnd(s.actualPayroll > 0 ? s.actualPayroll : s.plannedPayroll)}
+                          </td>
+                          <td
+                            className={`py-3 pl-2 text-right font-bold tabular-nums ${
+                              s.estimatedProfit !== null && s.estimatedProfit < 0
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-emerald-600 dark:text-emerald-400"
+                            }`}
                           >
-                            {s.title}
-                          </Link>
-                          <p className="mt-0.5 text-[11px] tabular-nums text-ink-secondary">
-                            {formatVietnamDateTime(s.gatherAt)} · {s.district}
-                          </p>
-                        </td>
-                        <td className="px-2 py-3 tabular-nums text-ink-secondary">
-                          Nam {s.approvedMale}/{s.requiredMale}
-                          <br />
-                          Nữ {s.approvedFemale}/{s.requiredFemale}
-                        </td>
-                        <td className="px-2 py-3 text-right font-semibold tabular-nums text-ink">
-                          {s.totalRevenue !== null ? formatVnd(s.totalRevenue) : "—"}
-                        </td>
-                        <td className="px-2 py-3 text-right tabular-nums text-ink-secondary">
-                          {formatVnd(s.actualPayroll > 0 ? s.actualPayroll : s.plannedPayroll)}
-                        </td>
-                        <td className="py-3 pl-2 text-right font-bold tabular-nums text-accent">
-                          {s.estimatedProfit !== null ? formatVnd(s.estimatedProfit) : "—"}
-                        </td>
-                      </tr>
-                    ))}
+                            {s.estimatedProfit !== null ? formatVnd(s.estimatedProfit) : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -299,36 +462,57 @@ export function ReportsDashboard({
                 Chưa có lượt phân công nhân sự nào trong kỳ này.
               </p>
             ) : (
-              report.topStaff.map((st, idx) => (
-                <div
-                  key={st.userId}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2.5"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold tabular-nums text-paper">
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-ink">{st.fullName}</p>
-                      <p className="text-[11px] text-ink-secondary">
-                        {st.gender === "MALE" ? "Nam" : "Nữ"} ·{" "}
-                        <strong className="tabular-nums text-ink">{st.showCount} show</strong>
-                        {st.onTimeCount > 0 ? ` · ${st.onTimeCount} đúng giờ` : ""}
-                      </p>
+              report.topStaff.map((st, idx) => {
+                const barWidth = Math.max(8, Math.round((st.totalEarned / maxStaffEarned) * 100));
+                return (
+                  <div
+                    key={st.userId}
+                    className="space-y-1.5 rounded-xl border border-line bg-paper px-3 py-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                            idx === 0
+                              ? "bg-amber-500 text-white"
+                              : idx === 1
+                                ? "bg-slate-400 text-white"
+                                : idx === 2
+                                  ? "bg-amber-700 text-white"
+                                  : "bg-ink text-paper"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-ink">{st.fullName}</p>
+                          <p className="text-[11px] text-ink-secondary">
+                            {st.gender === "MALE" ? "Nam" : "Nữ"} ·{" "}
+                            <strong className="tabular-nums text-ink">{st.showCount} show</strong>
+                            {st.onTimeCount > 0 ? ` · ${st.onTimeCount} đúng giờ` : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                          {formatVnd(st.totalEarned)}
+                        </p>
+                        {st.noShowCount > 0 ? (
+                          <Badge variant="danger" className="mt-0.5">
+                            {st.noShowCount} bỏ show
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-line">
+                      <div
+                        className="h-full rounded-full bg-emerald-500/80 transition-all duration-300"
+                        style={{ width: `${barWidth}%` }}
+                      />
                     </div>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-xs font-bold tabular-nums text-accent">
-                      {formatVnd(st.totalEarned)}
-                    </p>
-                    {st.noShowCount > 0 ? (
-                      <Badge variant="danger" className="mt-0.5">
-                        {st.noShowCount} bỏ show
-                      </Badge>
-                    ) : null}
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </CardContent>
         </Card>

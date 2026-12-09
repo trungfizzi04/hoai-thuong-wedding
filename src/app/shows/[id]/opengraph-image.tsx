@@ -17,8 +17,8 @@ export default async function ShowOpenGraphImage({
   const show = UUID_REGEX.test(id) ? await getPublicShowById(id) : null;
 
   const title = show ? show.title : "Show Bưng Quả — Hoài Thương Wedding";
-  const dateText = show ? formatVietnamDateTime(show.gatherAt) : "TP. Hồ Chí Minh";
-  const district = show ? show.district : "TP. Hồ Chí Minh";
+  const dateText = show ? formatVietnamDateTime(show.gatherAt) : "Đà Nẵng";
+  const district = show ? show.district : "Đà Nẵng";
   const wage = show ? formatVnd(show.wagePerPerson) : "Liên hệ";
   const dressCode = show ? show.dressCode : "Áo Dài Cưới";
 

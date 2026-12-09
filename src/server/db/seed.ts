@@ -131,11 +131,11 @@ async function seed() {
 
     await db.insert(shows).values([
       {
-        title: "Đám hỏi nhà trai — 6 tráp (Quận 3)",
+        title: "Đám hỏi nhà trai — 6 tráp (Quận Thanh Khê)",
         gatherAt: show1Gather,
         endAt: show1End,
-        address: "128 Nguyễn Đình Chiểu, Phường Võ Thị Sáu",
-        district: "Quận 3, TP.HCM",
+        address: "128 Điện Biên Phủ, Phường Chính Gián",
+        district: "Quận Thanh Khê, Đà Nẵng",
         requiredMale: 6,
         requiredFemale: 0,
         wagePerPerson: 350000,
